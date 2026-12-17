@@ -28,4 +28,12 @@ MotionTests ran 37,200 ticks with bursts, a B-to-I lead change and ten simulated
 
 Inspected player captures at [440](../references/prototype-tick-440.png), [650](../references/prototype-tick-650.png) and [880](../references/prototype-tick-880.png). They replace the earlier single-frame baseline. All letters are readable. Tight packs still overlap on the bend, and the pack occupies only about a third of the screen width at tick 880.
 
-Next up is C. Use Pack.Distance and Speed at lock. Author two straight gates and account for the 1.46 m placeholder nose offset. Test near-gate skips, lap wrap and cancellation before attaching the visual marker. Replace the fixed 40-second demo reset with crossing plus five seconds. Keep the synthetic call order. Camera composition and measured frame times remain D and E.
+### C. Dynamic finish verified — December 17
+
+The first experiment used a finish 58 m down each straight. 400 of 1,675 simulated finishes took longer than 12 seconds, with a maximum of 14.588 seconds. Moving to two possible stripe placements per straight (20 m and 60 m) shortened the longest gap. Only one is active. The planner copies the motion filters and predicts crossing times using a 1.46 m nose offset. It skips candidates with under four seconds to approach or under 1.3 m of winning margin.
+
+The full verify.ps1 run passed 1,705 cases. The winning nose crossed first in every case. Median delay was 6.723 seconds and maximum was 11.731 seconds. Cases cover each winner every metre around the oval, exactly on and 1 cm either side of each candidate, and bursts from behind every 10 m. Tests also check the first feasible placement, speed continuity, interpolated forecast accuracy, all five rotating results, five-second holds and reset cancellation. These are simulated times at the default tuning. DemoCalls.Tick retains its fixed cadence only for earlier regression tests.
+
+Inspected the Windows player at [lock](../references/finish-lock.png), [approach](../references/finish-approach.png), [crossing](../references/finish-crossing.png) and [result](../references/finish-result.png). The first demo locks N at tick 1260, crosses at 1953.793 and beats I by about 0.17 s. The side view makes the line readable. G and O overlap in this shot. The placeholder pack still looks narrow.
+
+Next up is D. Extract the tracking and finish blend into a camera director. Check projected bounds and occlusion for every winner, especially B and O against the overlay. Compare framing on curves and straights, inspect clips at reduced size and record shot changes. Preserve side-on order at the gate. Measure performance separately in E.

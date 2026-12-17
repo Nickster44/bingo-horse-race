@@ -27,8 +27,8 @@ Run [verify.ps1](verify.ps1) from PowerShell with Unity 6000.2.6f2 and Windows b
 ./artifacts/player/Race.exe
 ~~~
 
-The full command runs scoring tests, regenerates Assets/Demo.unity from the editor script, builds the Windows player and saves artifacts/frame.png. Edit source rather than the generated scene. Inspect artifacts/build.log and artifacts/player.log on failure. Keep the player directory together. Close the demo with Alt+F4.
+The full command runs scoring, motion and finish tests, regenerates Assets/Demo.unity from the editor script, builds the Windows player and saves artifacts/frame.png. Edit source rather than the generated scene. Inspect artifacts/build.log and artifacts/player.log on failure. Keep the player directory together. Close the demo with Alt+F4.
 
-Each 40-second demo locks a synthetic winner after 21 seconds. The camera follows the pack through the reset. Finish-line choreography is pending.
+Each demo locks a synthetic winner after 21 seconds. A single checkered stripe appears on the selected straight. The result stays up for five seconds after the winning nose crosses, then the next race starts automatically. [See a finish capture](references/finish-crossing.png).
 
 ![Windows player at simulation tick 880](references/prototype-tick-880.png)

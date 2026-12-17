@@ -3,9 +3,11 @@ using System.Collections;
 
 public sealed class Broadcast : MonoBehaviour
 {
-    readonly Race race = new Race();
+    readonly Demo demo = new Demo();
+    Race race => demo.Race;
+    Transform stripe;
     readonly Transform[] runners = new Transform[5];
-    readonly Pack pack = new Pack();
+    Pack pack => demo.Pack;
     readonly Color[] silks = {new Color(.85f,.12f,.16f),new Color(.05f,.4f,.97f),
         new Color(1,.72f,.04f),new Color(.08f,.73f,.44f),new Color(.65f,.27f,.93f)};
     Camera view;
@@ -67,6 +69,11 @@ public sealed class Broadcast : MonoBehaviour
             for(int k=0;k<4;k++)
                 Part(root,new Vector3(k%2==0?.2f:-.2f,.52f,k<2?.62f:-.62f),new Vector3(.14f,1,.16f),coat);
         }
+        stripe = new GameObject("Finish").transform;
+        for(int k=0;k<40;k++)
+            Part(stripe,new Vector3((k%2-.5f)*.24f,.05f,(k/2-9.5f)*.54f),
+                new Vector3(.24f,.024f,.54f),(k+k/2)%2==0 ? navy : Color.white);
+        stripe.gameObject.SetActive(false);
         CreateOverlay();
         if(capture!=null)
         {
@@ -80,8 +87,9 @@ public sealed class Broadcast : MonoBehaviour
     {
         yield return null;
         var tex = new Texture2D(1280,720,TextureFormat.RGB24,false);
-        foreach(int tick in new[]{440,650,880})
+        foreach(int shot in new[]{440,650,880,1261,-18,0,12})
         {
+            int tick = shot>12 ? shot : (int)System.Math.Ceiling(demo.Plan.WinnerTick)+shot;
             while(pack.Tick < tick) Advance();
             Present(1);
             view.Render();
@@ -89,7 +97,7 @@ public sealed class Broadcast : MonoBehaviour
             tex.ReadPixels(new Rect(0,0,1280,720),0,0);
             tex.Apply();
             RenderTexture.active = null;
-            string file = tick == 880 ? capture : System.IO.Path.ChangeExtension(capture,tick+".png");
+            string file = tick == 880 ? capture : System.IO.Path.ChangeExtension(capture,(shot>12 ? tick.ToString() : "finish"+shot)+".png");
             System.IO.File.WriteAllBytes(file,tex.EncodeToPNG());
             if(tex.GetPixel(640,360).g < .02f) { Application.Quit(2); yield break; }
         }
@@ -100,8 +108,14 @@ public sealed class Broadcast : MonoBehaviour
 
     void Advance()
     {
-        DemoCalls.Tick(race,pack.Tick);
-        pack.Advance(race);
+        var oldPlan = demo.Plan;
+        demo.Advance();
+        if(oldPlan==demo.Plan) return;
+        var plan = demo.Plan;
+        stripe.gameObject.SetActive(plan!=null);
+        if(plan==null) return;
+        stripe.position = Track((float)(plan.Gate%Pack.Lap));
+        Debug.Log($"Demo {race.Id} seed 173 lock {plan.LockTick} winner {Race.Letters[plan.Winner]} gate {plan.Gate:F3} crossing ticks {plan.Crossing(0):F3} {plan.Crossing(1):F3} {plan.Crossing(2):F3} {plan.Crossing(3):F3} {plan.Crossing(4):F3}");
     }
 
     void LateUpdate()
@@ -128,9 +142,12 @@ public sealed class Broadcast : MonoBehaviour
         float center = (float)(mean % Pack.Lap);
         Vector3 dir = (Track(center+1)-Track(center-1)).normalized;
         Vector3 aim = Track(center)+Vector3.up*1.35f;
-        view.transform.position = aim+Vector3.Cross(Vector3.up,dir)*22+Vector3.up*15-dir*7;
+        double time = pack.Tick-1+alpha;
+        float side = demo.Plan==null ? 0 : Mathf.SmoothStep(0,1,
+            Mathf.Clamp01(2.5f-(float)System.Math.Abs(time-demo.Plan.WinnerTick)/Pack.Hz));
+        view.transform.position = aim+Vector3.Cross(Vector3.up,dir)*22+Vector3.up*(15+side*3)-dir*7*(1-side);
         view.transform.LookAt(aim);
-        UpdateOverlay();
+        UpdateOverlay(demo.Plan!=null && time>=demo.Plan.WinnerTick);
     }
 
     readonly TextMesh[] labels = new TextMesh[12];
@@ -167,7 +184,8 @@ public sealed class Broadcast : MonoBehaviour
     }
 
     int previousBall = -1;
-    void UpdateOverlay()
+    bool previousCrossing;
+    void UpdateOverlay(bool crossed)
     {
         for(int i=0;i<5;i++)
         {
@@ -177,11 +195,12 @@ public sealed class Broadcast : MonoBehaviour
         }
         Place(10,640,689);
         Place(11,640,615);
-        if(race.Last==previousBall) return;
+        if(race.Last==previousBall && crossed==previousCrossing) return;
+        previousCrossing = crossed;
         previousBall = race.Last;
         for(int i=0;i<5;i++) labels[i+5].text = Race.Letters[i]+"   "+race.Count(i)+"/5";
         labels[10].text = "DEMO     /     BINGO RACING                 BALL   "+Race.Letters[(race.Last-1)/15]+race.Last;
         labels[11].transform.parent.gameObject.SetActive(race.Winner>=0);
-        if(race.Winner>=0) labels[11].text = "WINNER   "+Race.Letters[race.Winner];
+        if(race.Winner>=0) labels[11].text = crossed ? Race.Letters[race.Winner]+"   WINS!" : "CONFIRMED   "+Race.Letters[race.Winner];
     }
 }

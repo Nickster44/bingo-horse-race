@@ -36,9 +36,13 @@ public static class DemoCalls
     static readonly int[] sequence = {1,16,31,46,61,32,17,62,33,2,47,18,34,19,35};
     public static void Tick(Race race, int tick)
     {
-        int id = tick / 2400;
+        Emit(race, tick / 2400, tick % 2400);
+    }
+
+    public static void Emit(Race race, int id, int local)
+    {
         race.Reset(id);
-        int local = tick % 2400;
+
         if (local % 90 != 0 || local / 90 >= sequence.Length) return;
         int ball = sequence[local / 90];
         race.Call(id, 1 + (ball - 1 + 15 * (id % 5)) % 75);

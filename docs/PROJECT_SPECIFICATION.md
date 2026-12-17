@@ -99,6 +99,10 @@ Author two straight sections with predefined safe finish gates, camera anchors, 
 
 Evaluate each candidate using unwrapped distance, current velocity, remaining approach length, curvature, camera visibility, and feasible acceleration. Select the earliest gate for which the winner can arrive first with a readable finish. If the nearest gate is too close, use the next gate or lap. Use a bounded, configurable finish duration; initial goal 4–12 seconds when feasible, with longer fallback permitted rather than an impossible maneuver.
 
+### Offline gate experiment
+
+Use two possible placements on each 80 m straight, at 20 m and 60 m. Only the chosen stripe appears. Simulate a copy of the locked pack and check nose positions at the interpolated crossing. Take the first placement with at least four seconds of approach and a 1.3 m winning margin. The prototype checks physical feasibility. Camera visibility still needs review. See [the gate sweep](WORK_PLAN.md) before changing the spacing or cruise speed.
+
 ### Finish choreography
 
 - Immediately acknowledge the fifth ball in the overlay (winner confirmed; finish animation pending).
