@@ -1,9 +1,9 @@
 # Bingo Horse Race
 
-A lightweight, semi-realistic 3D race visualization for a bingo hall, driven by local network ball calls. This repository currently contains design specifications, not a playable game.
+A lightweight, semi-realistic 3D race visualization for a bingo hall, driven by local network ball calls. Development starts with an offline Unity prototype. See the [agent work plan](docs/WORK_PLAN.md).
 
 ## Start here
-- [Current project specification (v0.2)](docs/PROJECT_SPECIFICATION.md)
+- [Current project specification (v0.3)](docs/PROJECT_SPECIFICATION.md)
 - [Original proposal (v0.1)](docs/PROPOSAL_v0.1.md)
 - [AI implementation instructions](AGENTS.md)
 - [Visual reference review](references/README.md)

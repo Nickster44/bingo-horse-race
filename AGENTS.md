@@ -15,3 +15,5 @@ Keep packet decoding, race state, motion planning, camera direction and presenta
 5. Only then replace placeholders with licensed rigged horses and synchronized jockey animations. Keep source assets and licenses documented.
 
 Commit small changes with tests and screenshots. Report unresolved assumptions, measured performance and deviations from the specification. Do not require runtime AI or internet access.
+
+For offline development follow [the work plan](docs/WORK_PLAN.md) and update its evidence after each verified step.

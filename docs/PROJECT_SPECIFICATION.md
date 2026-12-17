@@ -1,6 +1,6 @@
 # Bingo Horse Race — AI Development Brief
 
-**Revision:** 0.2 — December 15, 2026  
+**Revision:** 0.3 — December 17, 2026  
 **Status:** Editable proposal; not an implementation contract until reviewed.
 
 ## 1. Mission
@@ -18,6 +18,21 @@ Act as a game technical director, graphics programmer, and software architect. C
 - Horses continuously gallop around a plausible oval track, generally remaining in a recognizable pack. Zero/one-ball horses tend toward the rear; four-ball horses tend toward the front.
 - The fifth ball determines the winner irrevocably. The winning horse must visibly cross a finish line on a straight. Either straight may serve as the finish location.
 - The visual race must never determine or change the actual winner. No runtime AI service or internet connection should be required for normal operation.
+
+### Offline rough draft contract
+
+Launch a Windows player offline and watch a full synthetic race without editor setup. Mark the display DEMO. Start moving immediately, show five lettered runners and the latest accepted ball, display the winning letter on the first rendered frame after lock and hold the result for five seconds after crossing. Cycle winners on explicit simulated resets.
+
+| Input or condition | Expected behavior |
+|---|---|
+| New simulated race ID | Clear calls, lock, gate and result together. Ignore repeated resets for the current ID. |
+| Ordered calls in one tick | Process in source order before moving. Reject out-of-range, stale and duplicate calls without changing the display. |
+| Four in every column | All 20 calls can stand indefinitely. The next distinct valid ball locks exactly one winner. |
+| Loss or unknown order before lock | Mark input uncertain and suspend scoring until trusted recovery. Never break a tie by lane or animation. |
+| Fifth distinct call | Freeze counts and latest accepted ball. Keep the result visible even if a safe gate is delayed. |
+| Reset mid-finish | Cancel pending shots and crossing callbacks from the previous race. |
+
+Use ordered input, 60 Hz simulation and independent display refresh. Log scenario, seed, lock tick, gate distance, nose crossing times and shot changes. A half-lap longer than 12 seconds at cruise can already exceed the desired delay before adding approach time. Measure lock-to-crossing delay over the whole lap before committing to gate spacing.
 
 ## 3. Recommended platform and AI workflow
 
