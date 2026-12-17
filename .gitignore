@@ -5,3 +5,13 @@ Library/
 Temp/
 Logs/
 .godot/
+UserSettings/
+Obj/
+obj/
+Builds/
+artifacts/
+*.csproj
+*.sln
+.vs/
+prototype/Assets/Demo.unity
+prototype/Assets/Demo.unity.meta

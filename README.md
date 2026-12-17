@@ -16,3 +16,19 @@ The engine choice remains provisional. Prioritize AI-editable workflows, camera 
 ![AI-generated initial race concept](references/bingo-horse-race-showdown.jpg)
 
 Illustrative mockup for discussion, not a gameplay screenshot or approved production artwork.
+
+## Windows prototype
+
+Run [verify.ps1](verify.ps1) from PowerShell with Unity 6000.2.6f2 and Windows build support installed. Close this project in the editor first. Use -Unity to override the editor executable path.
+
+~~~powershell
+./verify.ps1 -TestsOnly
+./verify.ps1
+./artifacts/player/Race.exe
+~~~
+
+The full command runs scoring tests, regenerates Assets/Demo.unity from the editor script, builds the Windows player and saves artifacts/frame.png. Edit source rather than the generated scene. Inspect artifacts/build.log and artifacts/player.log on failure. Keep the player directory together. Close the demo with Alt+F4.
+
+Each 40-second demo locks a synthetic winner after 21 seconds. The camera follows the pack through the reset. Finish-line choreography is pending.
+
+![Windows player at simulation tick 880](references/prototype-tick-880.png)
