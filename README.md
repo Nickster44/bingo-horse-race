@@ -29,6 +29,10 @@ Run [verify.ps1](verify.ps1) from PowerShell with Unity 6000.2.6f2 and Windows b
 
 The full command runs scoring, motion and finish tests, regenerates Assets/Demo.unity from the editor script, builds the Windows player and saves artifacts/frame.png. Edit source rather than the generated scene. Inspect artifacts/build.log and artifacts/player.log on failure. Keep the player directory together. Close the demo with Alt+F4.
 
-Each demo locks a synthetic winner after 21 seconds. A single checkered stripe appears on the selected straight. The result stays up for five seconds after the winning nose crosses, then the next race starts automatically. [See a finish capture](references/finish-crossing.png).
+Each demo locks a synthetic winner after 21 seconds. A single checkered stripe appears on the selected straight. The result stays up for five seconds after the winning nose crosses, then the next race starts automatically. [See a finish capture](references/camera-finish.png).
 
-![Windows player at simulation tick 880](references/prototype-tick-880.png)
+![Windows player at simulation tick 880](references/camera-tracking.png)
+
+### Camera review
+
+[Watch the 12-second player capture](references/camera-review.mp4). The edit jumps from the first bend to the final approach at seven seconds. Run ./verify.ps1 -Clip with FFmpeg on PATH to regenerate artifacts/camera.mp4. The default verification needs no video encoder. It checks the camera across all five scripted races and saves selected frames, including each winning crossing. The captures use an offscreen render target and fixed simulation steps. They do not measure real-time frame rate.

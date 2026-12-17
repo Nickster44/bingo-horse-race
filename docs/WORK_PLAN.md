@@ -36,4 +36,12 @@ The full verify.ps1 run passed 1,705 cases. The winning nose crossed first in ev
 
 Inspected the Windows player at [lock](../references/finish-lock.png), [approach](../references/finish-approach.png), [crossing](../references/finish-crossing.png) and [result](../references/finish-result.png). The first demo locks N at tick 1260, crosses at 1953.793 and beats I by about 0.17 s. The side view makes the line readable. G and O overlap in this shot. The placeholder pack still looks narrow.
 
-Next up is D. Extract the tracking and finish blend into a camera director. Check projected bounds and occlusion for every winner, especially B and O against the overlay. Compare framing on curves and straights, inspect clips at reduced size and record shot changes. Preserve side-on order at the gate. Measure performance separately in E.
+### D. Camera checks — December 17
+
+Ran ./verify.ps1 -Clip and inspected [the clip](../references/camera-review.mp4) at 320×180 every half second and reduced stills of each winner. See [the shot comparison](../references/README.md). A single orthographic camera uses projected bounds to frame the pack, blends over two seconds, and reserves a side shot for the gate. Ordinary switches have a four-second minimum dwell. Finish overrides can start sooner. The confirmation banner now shares the header.
+
+An experimental front angle left only 44.3 px between a badge and another helmet centre, failing the 47 px threshold. The trailing 43° tracking and 31° bend angles passed. At 1280×720 the packaged player checked 9,924 simulation frames across five demo races. Minimum badge spacing was 68.9 px along the more separated axis for 44 px squares. The nearest other helmet was 80.4 px from a badge. No projected horse boxes or letters crossed the overlay boundaries. All five projected winning noses crossed first. Peak zoom change was 0.70% per simulation tick.
+
+These checks use projected geometry and centre distances. They cannot rule out all limb overlap. Average pack bounds occupied 45.5% of width, below the provisional 65–85% target. Preserve all five labels and vertical clearance for now. Revisit framing with final silhouettes and actual TV tests.
+
+Next up is E. Build selectable 1080p/60 and 720p/30 modes and measure wall-clock frame intervals in the running Windows player without capture overhead. Document available hardware metrics, controls and limitations, provide a portable local review bundle and pause for rough draft feedback. Keep venue profiling separate.

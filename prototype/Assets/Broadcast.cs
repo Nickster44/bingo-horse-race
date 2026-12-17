@@ -11,12 +11,13 @@ public sealed class Broadcast : MonoBehaviour
     readonly Color[] silks = {new Color(.85f,.12f,.16f),new Color(.05f,.4f,.97f),
         new Color(1,.72f,.04f),new Color(.08f,.73f,.44f),new Color(.65f,.27f,.93f)};
     Camera view;
+    CameraDirector director;
 
     string capture;
     const float Half = 80 + Mathf.PI*22;
 
     // Unit-speed straight and semicircle, mirrored through the origin for the far half.
-    static Vector3 Track(float s, float lane = 0)
+    public static Vector3 Track(float s, float lane = 0)
     {
         s = Mathf.Repeat(s, 2*Half);
         float sign = s < Half ? 1 : -1;
@@ -48,7 +49,7 @@ public sealed class Broadcast : MonoBehaviour
         if (index >= 0) capture = args[index+1];
         view = new GameObject("Tracking").AddComponent<Camera>();
         view.orthographic = true;
-        view.orthographicSize = 5.9f;
+        director = new CameraDirector(view);
         Part(null,Vector3.down*.15f,new Vector3(200,.2f,140),new Color(.24f,.48f,.28f));
         for(int j=0;j<200;j++)
         {
@@ -87,21 +88,38 @@ public sealed class Broadcast : MonoBehaviour
     {
         yield return null;
         var tex = new Texture2D(1280,720,TextureFormat.RGB24,false);
-        foreach(int shot in new[]{440,650,880,1261,-18,0,12})
+        var check = new CameraCheck();
+        bool clip = System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raceClip")>=0;
+        int frame = 0;
+        while(race.Id<5 && pack.Tick<15000)
         {
-            int tick = shot>12 ? shot : (int)System.Math.Ceiling(demo.Plan.WinnerTick)+shot;
-            while(pack.Tick < tick) Advance();
+            Advance();
             Present(1);
+            check.Inspect(view,runners,demo,director.Current);
+            int tick = pack.Tick;
+            int delta = demo.Plan==null ? -10000 : tick-(int)System.Math.Ceiling(demo.Plan.WinnerTick);
+            string name = null;
+            if(race.Id==0)
+            {
+                if(tick==440 || tick==650 || tick==880 || tick==1261) name=tick.ToString();
+                if(delta==-18 || delta==0 || delta==12) name="finish"+delta;
+            }
+            else if(delta==0) name="winner"+Race.Letters[race.Winner];
+            bool saveClip = clip && race.Id==0 && tick%2==0 &&
+                ((tick>=240 && tick<660) || (delta>=-210 && delta<90));
+            if(name==null && !saveClip) continue;
             view.Render();
             RenderTexture.active = view.targetTexture;
             tex.ReadPixels(new Rect(0,0,1280,720),0,0);
             tex.Apply();
             RenderTexture.active = null;
-            string file = tick == 880 ? capture : System.IO.Path.ChangeExtension(capture,(shot>12 ? tick.ToString() : "finish"+shot)+".png");
-            System.IO.File.WriteAllBytes(file,tex.EncodeToPNG());
+            var bytes = tex.EncodeToPNG();
+            if(name!=null) System.IO.File.WriteAllBytes(tick==880 ? capture :
+                System.IO.Path.ChangeExtension(capture,name+".png"),bytes);
+            if(saveClip) System.IO.File.WriteAllBytes(System.IO.Path.ChangeExtension(capture,$"clip{frame++:D4}.png"),bytes);
             if(tex.GetPixel(640,360).g < .02f) { Application.Quit(2); yield break; }
         }
-        Application.Quit();
+        Application.Quit(check.Report() ? 0 : 3);
     }
 
     void FixedUpdate() { if(capture==null) Advance(); }
@@ -141,12 +159,8 @@ public sealed class Broadcast : MonoBehaviour
         }
         float center = (float)(mean % Pack.Lap);
         Vector3 dir = (Track(center+1)-Track(center-1)).normalized;
-        Vector3 aim = Track(center)+Vector3.up*1.35f;
         double time = pack.Tick-1+alpha;
-        float side = demo.Plan==null ? 0 : Mathf.SmoothStep(0,1,
-            Mathf.Clamp01(2.5f-(float)System.Math.Abs(time-demo.Plan.WinnerTick)/Pack.Hz));
-        view.transform.position = aim+Vector3.Cross(Vector3.up,dir)*22+Vector3.up*(15+side*3)-dir*7*(1-side);
-        view.transform.LookAt(aim);
+        director.Frame(runners,center,dir,time,demo.Plan);
         UpdateOverlay(demo.Plan!=null && time>=demo.Plan.WinnerTick);
     }
 
@@ -160,9 +174,9 @@ public sealed class Broadcast : MonoBehaviour
         {
             var panel = new GameObject("Panel").transform;
             panel.SetParent(view.transform,false);
-            float width = i<5 ? 44 : i<10 ? 150 : i==10 ? 1320 : 360;
+            float width = i<5 ? 44 : i<10 ? 150 : i==10 ? 1320 : 356;
             float height = i<5 ? 44 : 62;
-            Part(panel,Vector3.forward*.1f,new Vector3(width,height,.1f),i<5?silks[i]*.75f:navy);
+            Part(panel,Vector3.forward*.1f,new Vector3(width,height,.1f),i<5?silks[i]*.75f:i==11 ? new Color(.04f,.38f,.27f) : navy);
             var text = labels[i] = new GameObject("Letter").AddComponent<TextMesh>();
             text.transform.SetParent(panel,false);
             text.font = font;
@@ -170,6 +184,7 @@ public sealed class Broadcast : MonoBehaviour
             text.fontStyle = FontStyle.Bold;
             text.anchor = TextAnchor.MiddleCenter;
             text.characterSize = 10;
+            if(i==10) text.transform.localPosition = Vector3.left*175;
             text.GetComponent<Renderer>().sharedMaterial = font.material;
             if(i<5) text.text = Race.Letters[i].ToString();
         }
@@ -180,7 +195,7 @@ public sealed class Broadcast : MonoBehaviour
         float unit = 2*view.orthographicSize/720;
         var panel = labels[index].transform.parent;
         panel.localScale = Vector3.one*unit;
-        panel.localPosition = new Vector3((x-640)*unit,(y-360)*unit,2);
+        panel.localPosition = new Vector3((x-640)*unit,(y-360)*unit,index==11 ? 1.8f : 2);
     }
 
     int previousBall = -1;
@@ -194,7 +209,7 @@ public sealed class Broadcast : MonoBehaviour
             Place(i+5,320+i*160,50);
         }
         Place(10,640,689);
-        Place(11,640,615);
+        Place(11,1070,689);
         if(race.Last==previousBall && crossed==previousCrossing) return;
         previousCrossing = crossed;
         previousBall = race.Last;
