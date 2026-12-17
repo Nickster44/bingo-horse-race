@@ -34,6 +34,7 @@ public static class Export
             DemoCalls.Tick(r,t);
             Check(r.Winner == (t%2400 < 1260 ? -1 : (2+t/2400)%5));
         }
+        MotionTests.Run();
         Debug.Log("Race tests passed");
     }
 

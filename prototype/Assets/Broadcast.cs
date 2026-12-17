@@ -5,11 +5,11 @@ public sealed class Broadcast : MonoBehaviour
 {
     readonly Race race = new Race();
     readonly Transform[] runners = new Transform[5];
-    readonly float[] offset = new float[5];
+    readonly Pack pack = new Pack();
     readonly Color[] silks = {new Color(.85f,.12f,.16f),new Color(.05f,.4f,.97f),
         new Color(1,.72f,.04f),new Color(.08f,.73f,.44f),new Color(.65f,.27f,.93f)};
     Camera view;
-    int tick;
+
     string capture;
     const float Half = 80 + Mathf.PI*22;
 
@@ -40,7 +40,7 @@ public sealed class Broadcast : MonoBehaviour
     {
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 60;
-        Time.fixedDeltaTime = 1f/60;
+        Time.fixedDeltaTime = 1f/Pack.Hz;
         var args = System.Environment.GetCommandLineArgs();
         int index = System.Array.IndexOf(args,"-raceCapture");
         if (index >= 0) capture = args[index+1];
@@ -68,21 +68,31 @@ public sealed class Broadcast : MonoBehaviour
                 Part(root,new Vector3(k%2==0?.2f:-.2f,.52f,k<2?.62f:-.62f),new Vector3(.14f,1,.16f),coat);
         }
         CreateOverlay();
-        if(capture!=null) { for(int j=0;j<880;j++) Advance(); view.targetTexture = new RenderTexture(1280,720,24); StartCoroutine(Capture()); }
+        if(capture!=null)
+        {
+            view.targetTexture = new RenderTexture(1280,720,24);
+            StartCoroutine(Capture());
+        }
+        else Advance();
     }
 
     IEnumerator Capture()
     {
         yield return null;
-        view.Render();
-        
-        RenderTexture.active = view.targetTexture;
         var tex = new Texture2D(1280,720,TextureFormat.RGB24,false);
-        tex.ReadPixels(new Rect(0,0,1280,720),0,0);
-        tex.Apply();
-        RenderTexture.active = null;
-        System.IO.File.WriteAllBytes(capture,tex.EncodeToPNG());
-        if(tex.GetPixel(640,360).g < .02f) { Application.Quit(2); yield break; }
+        foreach(int tick in new[]{440,650,880})
+        {
+            while(pack.Tick < tick) Advance();
+            Present(1);
+            view.Render();
+            RenderTexture.active = view.targetTexture;
+            tex.ReadPixels(new Rect(0,0,1280,720),0,0);
+            tex.Apply();
+            RenderTexture.active = null;
+            string file = tick == 880 ? capture : System.IO.Path.ChangeExtension(capture,tick+".png");
+            System.IO.File.WriteAllBytes(file,tex.EncodeToPNG());
+            if(tex.GetPixel(640,360).g < .02f) { Application.Quit(2); yield break; }
+        }
         Application.Quit();
     }
 
@@ -90,23 +100,32 @@ public sealed class Broadcast : MonoBehaviour
 
     void Advance()
     {
-        DemoCalls.Tick(race,tick++);
-        float s = 10 + tick*14f/60;
-        int lead = 0;
-        for(int i=0;i<5;i++) lead = Mathf.Max(lead,race.Count(i));
+        DemoCalls.Tick(race,pack.Tick);
+        pack.Advance(race);
+    }
+
+    void LateUpdate()
+    {
+        if(capture==null)
+            Present(System.Math.Clamp((Time.timeAsDouble-Time.fixedTimeAsDouble)/Time.fixedDeltaTime,0,1));
+    }
+
+    void Present(double alpha)
+    {
+        double mean = 0;
         for(int i=0;i<5;i++)
         {
-            float target = 2*(race.Count(i)-lead)+.6f*Mathf.Sin(tick*.018f+i*3);
-            offset[i] = Mathf.MoveTowards(offset[i],target,.035f);
-            float d = s+offset[i];
+            double distance = pack.Sample(i,alpha);
+            mean += distance * .2;
+            float d = (float)(distance % Pack.Lap);
             var root = runners[i];
             root.position = Track(d,2*(i-2));
             root.rotation = Quaternion.LookRotation(Track(d+.1f)-Track(d-.1f));
+            float phase = (float)(distance % 7) * (2*Mathf.PI/7) + i;
             for(int k=0;k<4;k++)
-                root.GetChild(5+k).localRotation = Quaternion.Euler(32*Mathf.Sin(tick*.21f+i+k*2),0,0);
+                root.GetChild(5+k).localRotation = Quaternion.Euler(32*Mathf.Sin(phase+k*2),0,0);
         }
-        float center = s;
-        for(int i=0;i<5;i++) center += offset[i]*.2f;
+        float center = (float)(mean % Pack.Lap);
         Vector3 dir = (Track(center+1)-Track(center-1)).normalized;
         Vector3 aim = Track(center)+Vector3.up*1.35f;
         view.transform.position = aim+Vector3.Cross(Vector3.up,dir)*22+Vector3.up*15-dir*7;
