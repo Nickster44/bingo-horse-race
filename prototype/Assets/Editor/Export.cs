@@ -47,8 +47,9 @@ public static class Export
         const string path = "Assets/Demo.unity";
         Check(EditorSceneManager.SaveScene(scene,path));
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-        PlayerSettings.defaultScreenWidth = 1280;
-        PlayerSettings.defaultScreenHeight = 720;
+        PlayerSettings.productName = "Bingo Horse Race Demo";
+        PlayerSettings.defaultScreenWidth = 1920;
+        PlayerSettings.defaultScreenHeight = 1080;
         PlayerSettings.runInBackground = true;
         var report = BuildPipeline.BuildPlayer(new[]{path}, "../artifacts/player/Race.exe",
             BuildTarget.StandaloneWindows64, BuildOptions.None);

@@ -1,0 +1,34 @@
+BINGO HORSE RACE
+Offline Windows preview | December 17, 2026
+
+Extract the whole ZIP to a local folder. Open player and double-click
+Race.exe. Leave the adjacent files and folders in place. No editor,
+network connection or setup is needed. The 12-second camera.mp4 preview
+shows a bend and a finish, with an edit seven seconds in.
+
+WATCH A RACE
+The demo starts automatically. Five distinct balls in a column confirm
+the result. Watch the header for the winner and the track for the stripe.
+The first demo confirms N after 21 seconds. After the winning nose
+crosses, the result stays up for five seconds. The next races rotate
+through G, O, B and I. The full cycle takes about 2 minutes 45 seconds.
+
+KEYS
+F1    1920 x 1080, 60 FPS cap (default)
+F2    1280 x 720, 30 FPS cap
+F11   Toggle borderless fullscreen and windowed mode
+R     Skip to the next synthetic race
+Esc   Quit
+
+You can also run Race.exe -raceLow or Race.exe -raceFullscreen, or both.
+Use a 16:9 display. Windows may constrain window size on smaller screens.
+
+WHAT TO REVIEW
+Can you follow a letter through the turn from across the room?
+Is the time from confirmation to crossing comfortable?
+Can you tell which horse touches the stripe first?
+
+This is a motion and camera prototype. The horses, riders, leg movement,
+lighting and track are placeholders. The pack can look narrow and legs
+sometimes overlap. Calls are simulated. No venue equipment is connected.
+Performance with the hall's other applications is still unverified.

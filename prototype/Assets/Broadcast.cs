@@ -14,6 +14,32 @@ public sealed class Broadcast : MonoBehaviour
     CameraDirector director;
 
     string capture;
+    FrameProbe probe;
+    bool low;
+
+    void Preset(bool reduced, bool fullscreen)
+    {
+        low = reduced;
+        Application.targetFrameRate = low ? 30 : 60;
+        Screen.SetResolution(low ? 1280 : 1920,low ? 720 : 1080,
+            fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
+    }
+
+    void Update()
+    {
+        if(capture!=null || probe!=null) return;
+        if(Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
+        if(Input.GetKeyDown(KeyCode.F1)) Preset(false,Screen.fullScreen);
+        if(Input.GetKeyDown(KeyCode.F2)) Preset(true,Screen.fullScreen);
+        if(Input.GetKeyDown(KeyCode.F11)) Preset(low,!Screen.fullScreen);
+        if(Input.GetKeyDown(KeyCode.R))
+        {
+            demo.Reset(race.Id+1);
+            stripe.gameObject.SetActive(false);
+            previousBall = -1;
+            Advance();
+        }
+    }
     const float Half = 80 + Mathf.PI*22;
 
     // Unit-speed straight and semicircle, mirrored through the origin for the far half.
@@ -81,7 +107,17 @@ public sealed class Broadcast : MonoBehaviour
             view.targetTexture = new RenderTexture(1280,720,24);
             StartCoroutine(Capture());
         }
-        else Advance();
+        else
+        {
+            low = System.Array.IndexOf(args,"-raceLow")>=0;
+            if(System.Array.IndexOf(args,"-raceBenchmark")>=0)
+            {
+                Application.targetFrameRate = low ? 30 : 60;
+                probe = new FrameProbe(view,Application.targetFrameRate);
+            }
+            else Preset(low,System.Array.IndexOf(args,"-raceFullscreen")>=0);
+            Advance();
+        }
     }
 
     IEnumerator Capture()
@@ -140,6 +176,7 @@ public sealed class Broadcast : MonoBehaviour
     {
         if(capture==null)
             Present(System.Math.Clamp((Time.timeAsDouble-Time.fixedTimeAsDouble)/Time.fixedDeltaTime,0,1));
+        probe?.Draw();
     }
 
     void Present(double alpha)

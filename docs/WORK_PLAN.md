@@ -44,4 +44,17 @@ An experimental front angle left only 44.3 px between a badge and another helmet
 
 These checks use projected geometry and centre distances. They cannot rule out all limb overlap. Average pack bounds occupied 45.5% of width, below the provisional 65–85% target. Preserve all five labels and vertical clearance for now. Revisit framing with final silhouettes and actual TV tests.
 
-Next up is E. Build selectable 1080p/60 and 720p/30 modes and measure wall-clock frame intervals in the running Windows player without capture overhead. Document available hardware metrics, controls and limitations, provide a portable local review bundle and pause for rough draft feedback. Keep venue profiling separate.
+### E. Offline review build ready — December 17
+
+Ran verify.ps1 -Clip, benchmark.ps1 and bundle.ps1. Extracted artifacts/Bingo-Horse-Race-Windows.zip and ran the extracted player in capture mode. It passed 9,924 projected frames and five finishes. The N finish image matched the original build byte for byte. The [review guide](REVIEW.txt) lists controls, presets and visual limitations. Keyboard interaction and actual TV output have not been checked in person.
+
+The Windows player ran on a Core i9-14900K and GeForce RTX 4090. After three seconds of warmup each run measured 38 seconds between successive camera draws, including a finish. Each frame rendered to one texture at the requested dimensions with no readback. These intervals include frame pacing and CPU scheduling. They do not measure display presentation, individual CPU/GPU render time or dropped frames at the TV.
+
+| Render target | Samples | Mean FPS | Median ms | P95 ms | P99 ms | Max ms |
+|---|---:|---:|---:|---:|---:|---:|
+| 1920×1080 | 2280 | 59.99 | 16.666 | 16.840 | 17.043 | 21.029 |
+| 1280×720 | 1140 | 29.99 | 33.335 | 33.628 | 33.995 | 38.677 |
+
+The 1080p P95 missed the provisional 16.7 ms target. No measured interval exceeded 1.5 times its preset budget. One-second NVIDIA samples after the first six seconds showed device-wide GPU use of 6–7% and 2–3% respectively. Device memory rose from 4,074 MiB before each launch to 4,361 and 4,299 MiB. Peak sampled player working sets were 387 and 385 MiB. Other applications can affect these figures.
+
+Pause here for feedback on the synthetic rough draft. Venue profiling, sustained runs with the actual display workload, TV legibility, licensed models and live protocol details remain open. The engine choice is provisional.

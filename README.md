@@ -36,3 +36,17 @@ Each demo locks a synthetic winner after 21 seconds. A single checkered stripe a
 ### Camera review
 
 [Watch the 12-second player capture](references/camera-review.mp4). The edit jumps from the first bend to the final approach at seven seconds. Run ./verify.ps1 -Clip with FFmpeg on PATH to regenerate artifacts/camera.mp4. The default verification needs no video encoder. It checks the camera across all five scripted races and saves selected frames, including each winning crossing. The captures use an offscreen render target and fixed simulation steps. They do not measure real-time frame rate.
+
+### Rough draft review
+
+Read [the Windows review guide](docs/REVIEW.txt) for controls and limitations. F1 selects 1080p/60, F2 selects 720p/30, F11 toggles fullscreen, R advances to the next simulated race and Esc exits. The player starts windowed. Use -raceLow or -raceFullscreen to change startup behavior.
+
+To recreate the local review bundle, run these commands in PowerShell from the repository root.
+
+~~~powershell
+./verify.ps1 -Clip
+./benchmark.ps1
+./bundle.ps1
+~~~
+
+The ZIP in artifacts contains the Windows player, camera clip, benchmark summary and review guide. Extract the entire archive before opening player/Race.exe. The benchmark uses the packaged player with a hidden window and a single offscreen render target. See [the measurement notes](docs/WORK_PLAN.md) for scope and limitations.
