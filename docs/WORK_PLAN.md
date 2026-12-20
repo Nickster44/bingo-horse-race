@@ -6,9 +6,20 @@ Read the specification and AGENTS.md. Check git status and recent commits. Conti
 |---|---|
 | A. Workflow | Build from source, test synthetic scoring and inspect a player capture with 15 moving placeholders. |
 | B. Motion | Run a ten-minute pause, bursts, ties and swaps. Check positive speed, bounded spread and order across lap wrap. Compare a replay at 30 and 60 FPS. |
-| C. Finish | Sweep all 15 winners every metre around the oval and either side of both gates. Verify earliest feasible straight, interpolated nose order, continuous velocity and reset cancellation. Record maximum and median delay. |
+| C. Finish | Sweep all 15 winners every metre around the oval and either side of straight entries and exits. Verify earliest feasible straight, interpolated nose order, continuous velocity and reset cancellation. Record maximum and median delay. |
 | D. Camera | Compare elevated, side and finish shots using the reference rubric. Inspect clips and reduced frames for clipping, hidden letters, rapid cuts and false visual winners. |
 | E. Review build | Cycle through all 15 winners unattended. Provide Windows build, short clip, controls, known issues and development-machine frame times at both presets. Pause for rough draft review. |
+
+## December 20 · Faster finishes and rotating camera
+
+- The stripe now uses a forecast position on either straight. The old 20 m and 60 m sites and four-second minimum no longer apply. Across 5,115 scripted cases the median confirmation-to-crossing interval fell from 6.723 to 2.617 seconds. The longest interval was 10.683 seconds. A late charge or insufficient straight remaining can require waiting for another straight.
+- The 58.9-second clip is continuous. Horse 1 was confirmed at tick 1260 on a straight and crossed at 1346 (1.43 seconds). Horse 8 was confirmed at 2906 on a bend. The stripe appeared at tick 3153 on entry and the crossing followed at 3234 (1.35 seconds after reveal).
+- The packaged camera check covered 28,458 simulation frames, all nine shot types and all 15 winning crossings. It checks the front group during racing and the winner during celebration. The first scripted finish showed the stripe immediately. The remaining 14 used delayed reveals because the fixed call cadence and reset timing repeatedly put the next lock on a bend. Consider more varied call intervals in later demos.
+- Reviewed reduced renders of both races, including the new post at the inside edge, low angles, pullback, and the wider view including the stripe. Check the [shot notes](../references/README.md). Low shots can mask horses behind other riders. The leader badge remains prioritized. The winner orbit and pullback use the same orthographic camera.
+
+### December 20 verification
+
+Ran verify.ps1 -Clip, benchmark.ps1 and bundle.ps1, then extracted the Windows package and repeated the camera checks. The extracted finish image and 1,767-frame MP4 matched their originals byte for byte. The 38-second offscreen measurements averaged 59.99 FPS at 1080p and 30.00 FPS at 720p. P95 frame intervals were 16.822 and 33.564 ms respectively. The former slightly exceeds the 16.7 ms goal. Venue playback, TV visibility and concurrent application impact remain unverified.
 
 ## December 19 revision · 15 horses
 
