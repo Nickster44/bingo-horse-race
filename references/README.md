@@ -11,14 +11,15 @@ The [initial AI-generated concept](bingo-horse-race-showdown.jpg) is available f
 
 Use these scores as discussion aids, not measured performance results. Record source and license for third-party references.
 
-## Prototype camera review
+## Prototype camera review · December 19
 
-These are Windows player captures from the synthetic demo. Ratings reflect reduced-size inspection of framing and identifiers. The placeholders cannot establish final realism or GPU cost.
+The concept image and older five-horse captures document the original visual direction. Use these current 15-horse Windows captures for framing review. The placeholder geometry does not establish final realism or rendering cost.
 
-| Shot | Readability / 5 | Composition / 5 | Decision |
+| Shot | Readability / 5 | Composition / 5 | Review |
 |---|---|---|---|
-| [Side finish](camera-finish.png) | 5 | 4 | Keep for judging the line. The overhead stripe and winner are easy to compare. |
-| [Tracking](camera-tracking.png) | 4 | 3 | Keep the trailing angle. The front angle put labels too close to neighboring helmets. |
-| [Elevated bend](camera-bend.png) | 4 | 3 | Keep elevation to separate riders. The pack is still narrow at ties. |
+| [Side finish](camera-finish.png) | 5 | 4 | The post extends the stripe to nose height for Horse 1. |
+| [Comeback](camera-tracking.png) | 4 | 4 | Horse 1 has caught the leaders. Distant trailers can leave the screen. |
+| [Bend](camera-bend.png) | 4 | 3 | Horse 4 leads and Horse 7 follows. A trailing horse is partially cropped. |
+| [Wide finish](camera-wide-finish.png) | 3 | 3 | Horse 15 and the challengers occupy opposite sides of the track. The wider view keeps them visible but makes the runners small. |
 
-[Review clip](camera-review.mp4) combines seven seconds around a bend with five seconds around the crossing. Check the full-size frames and video again when replacing the horse geometry.
+[Watch the comeback and finish](camera-review.mp4). The first eleven seconds cover the rush of calls for Horse 1. The last five show the approach and crossing. Review numbers and progress marks at actual TV distance before settling on final sizes.

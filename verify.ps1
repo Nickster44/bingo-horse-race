@@ -14,12 +14,14 @@ if (!$TestsOnly) {
     $extra = if ($Clip) { "-raceClip" } else { "" }
     $start = [DateTime]::UtcNow
     Invoke-RaceProcess "$out/player/Race.exe" "$extra -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -raceCapture `"$out/frame.png`"" "player.log"
-    foreach($name in "frame","frame.440","frame.650","frame.1261","frame.finish-18","frame.finish0","frame.finish12","frame.winnerG","frame.winnerO","frame.winnerB","frame.winnerI") {
+    $shots = @("frame","frame.440","frame.650","frame.1090","frame.1261","frame.finish-18","frame.finish0","frame.finish12")
+    foreach ($horse in 2..15) { $shots += "frame.winner$horse" }
+    foreach ($name in $shots) {
         if ((Get-Item "$out/$name.png").LastWriteTimeUtc -lt $start) { throw "Stale capture $name" }
     }
     if ($Clip) {
-        if ((Get-Item "$out/frame.clip0359.png").LastWriteTimeUtc -lt $start) { throw "Incomplete clip" }
-        ffmpeg -loglevel error -y -framerate 30 -i "$out/frame.clip%04d.png" -frames:v 360 -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart "$out/camera.mp4"
+        if ((Get-Item "$out/frame.clip0479.png").LastWriteTimeUtc -lt $start) { throw "Incomplete clip" }
+        ffmpeg -loglevel error -y -framerate 30 -i "$out/frame.clip%04d.png" -frames:v 480 -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart "$out/camera.mp4"
         if ($LASTEXITCODE -ne 0) { throw "Clip encoding failed" }
     }
 }

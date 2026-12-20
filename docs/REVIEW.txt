@@ -1,17 +1,22 @@
 BINGO HORSE RACE
-Offline Windows preview | December 17, 2026
+Offline Windows preview | December 19, 2026
 
 Extract the whole ZIP to a local folder. Open player and double-click
 Race.exe. Leave the adjacent files and folders in place. No editor,
-network connection or setup is needed. The 12-second camera.mp4 preview
-shows a bend and a finish, with an edit seven seconds in.
+network connection or setup is needed. The 16-second camera.mp4 preview
+shows a comeback and a finish, with an edit eleven seconds in.
 
 WATCH A RACE
-The demo starts automatically. Five distinct balls in a column confirm
-the result. Watch the header for the winner and the track for the stripe.
-The first demo confirms N after 21 seconds. After the winning nose
-crosses, the result stays up for five seconds. The next races rotate
-through G, O, B and I. The full cycle takes about 2 minutes 45 seconds.
+Horses 1-15 are the numbered columns. B, I, N, G and O are the rows.
+The blue tile marks the last call. Each white mark is a distinct ball.
+The camera follows the leaders. Offscreen horses keep racing.
+
+Watch #1 in the opening race. B1, I16, N31, G46 and O61 fill its five
+slots. IN FRONT shows the physical leader. CONFIRMED turns green when
+the fifth distinct ball locks the result, 21 seconds into this demo.
+The stripe appears on a straight. Five seconds after the winning nose
+crosses, the next race begins. The demo cycles through all 15 winners
+in about eight minutes.
 
 KEYS
 F1    1920 x 1080, 60 FPS cap (default)
@@ -24,11 +29,11 @@ You can also run Race.exe -raceLow or Race.exe -raceFullscreen, or both.
 Use a 16:9 display. Windows may constrain window size on smaller screens.
 
 WHAT TO REVIEW
-Can you follow a letter through the turn from across the room?
+Can you follow #1 as it catches up and distinguish it from #2 and #4?
 Is the time from confirmation to crossing comfortable?
 Can you tell which horse touches the stripe first?
 
 This is a motion and camera prototype. The horses, riders, leg movement,
-lighting and track are placeholders. The pack can look narrow and legs
+lighting and track are placeholders. Wide shots shrink the horses and legs
 sometimes overlap. Calls are simulated. No venue equipment is connected.
 Performance with the hall's other applications is still unverified.

@@ -2,8 +2,20 @@
 
 A lightweight, semi-realistic 3D race visualization for a bingo hall, driven by local network ball calls. Development starts with an offline Unity prototype. See the [agent work plan](docs/WORK_PLAN.md).
 
+## How the race works
+
+**15 horses represent the numbered columns. B, I, N, G and O are the rows.** Each horse needs its five distinct balls, in any order. The first completed column wins.
+
+| Horse | B | I | N | G | O |
+|---|---:|---:|---:|---:|---:|
+| 1 | 1 | 16 | 31 | 46 | 61 |
+| 2 | 2 | 17 | 32 | 47 | 62 |
+| 15 | 15 | 30 | 45 | 60 | 75 |
+
+The camera follows the physical leaders. Trailers can leave the frame and catch up as new balls arrive. The progress strip always shows all 15 numbers. Only a completed column can trigger the green confirmation banner.
+
 ## Start here
-- [Current project specification (v0.3)](docs/PROJECT_SPECIFICATION.md)
+- [Current project specification (v0.4)](docs/PROJECT_SPECIFICATION.md)
 - [Original proposal (v0.1)](docs/PROPOSAL_v0.1.md)
 - [AI implementation instructions](AGENTS.md)
 - [Visual reference review](references/README.md)
@@ -15,7 +27,7 @@ The engine choice remains provisional. Prioritize AI-editable workflows, camera 
 
 ![AI-generated initial race concept](references/bingo-horse-race-showdown.jpg)
 
-Illustrative mockup for discussion, not a gameplay screenshot or approved production artwork.
+This earlier concept sets a visual direction. Its five-runner layout is obsolete. The current prototype uses temporary horses and riders while the camera and movement are being refined.
 
 ## Windows prototype
 
@@ -31,11 +43,11 @@ The full command runs scoring, motion and finish tests, regenerates Assets/Demo.
 
 Each demo locks a synthetic winner after 21 seconds. A single checkered stripe appears on the selected straight. The result stays up for five seconds after the winning nose crosses, then the next race starts automatically. [See a finish capture](references/camera-finish.png).
 
-![Windows player at simulation tick 880](references/camera-tracking.png)
+![Windows player at simulation tick 1090](references/camera-tracking.png)
 
 ### Camera review
 
-[Watch the 12-second player capture](references/camera-review.mp4). The edit jumps from the first bend to the final approach at seven seconds. Run ./verify.ps1 -Clip with FFmpeg on PATH to regenerate artifacts/camera.mp4. The default verification needs no video encoder. It checks the camera across all five scripted races and saves selected frames, including each winning crossing. The captures use an offscreen render target and fixed simulation steps. They do not measure real-time frame rate.
+[Watch the 16-second player capture](references/camera-review.mp4). The edit jumps from the comeback to the final approach at eleven seconds. Run ./verify.ps1 -Clip with FFmpeg on PATH to regenerate artifacts/camera.mp4. The default verification needs no video encoder. It checks the camera across all 15 scripted races and saves selected frames, including each winning crossing. The captures use an offscreen render target and fixed simulation steps. They do not measure real-time frame rate.
 
 ### Rough draft review
 

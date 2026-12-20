@@ -7,6 +7,31 @@ public sealed class CameraDirector
     double lastSwitch = -1000;
     float fromBend, fromFinish, bend, finish;
     readonly Camera camera;
+    public readonly int[] Order = new int[Race.Horses];
+    readonly float[] velocity = new float[Race.Horses];
+    readonly double[] position = new double[Race.Horses];
+    float previousSize;
+    Vector2 previousMid;
+    double previousTick;
+    public int Leader => Order[0];
+
+    public double Rank(Pack pack, double alpha)
+    {
+        // Unwrapped distance preserves order as the leaders cross the lap seam.
+        for(int i=0;i<Order.Length;i++)
+        {
+            position[i]=pack.Sample(i,alpha);
+            velocity[i]=(float)pack.Speed(i);
+            int j=i;
+            while(j>0 && position[Order[j-1]]<position[i])
+            {
+                Order[j]=Order[j-1];
+                j--;
+            }
+            Order[j]=i;
+        }
+        return position[Leader];
+    }
     public CameraDirector(Camera camera) { this.camera = camera; }
 
     // Use continuous weights across each transition, independent of render cadence.
@@ -29,31 +54,52 @@ public sealed class CameraDirector
         float weight = Mathf.SmoothStep(0,1,(float)((tick-lastSwitch)/(2*Pack.Hz)));
         bend = Mathf.Lerp(fromBend,Current==Shot.Bend ? 1 : 0,weight);
         finish = Mathf.Lerp(fromFinish,Current==Shot.Finish ? 1 : 0,weight);
-        float yaw = Mathf.Lerp(43,31,bend)*(1-finish);
-        float elevation = Mathf.Lerp(39+6*bend,49,finish);
+        float yaw = Mathf.Lerp(25,15,bend)*(1-finish);
+        float elevation = Mathf.Lerp(46+6*bend,53,finish);
         var inward = Vector3.Cross(tangent,Vector3.up);
         var horizontal = Quaternion.AngleAxis(yaw,Vector3.up)*inward;
         var rotation = Quaternion.LookRotation(horizontal)*Quaternion.Euler(elevation,0,0);
         var right = rotation*Vector3.right;
         var up = rotation*Vector3.up;
         var forward = rotation*Vector3.forward;
-        var origin = runners[2].position;
+        var origin = Broadcast.Track(center);
         Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
-        // Project conservative boxes for all five silhouettes, including the nose.
-        foreach(var runner in runners)
+        Vector2 requiredLow = low, requiredHigh = high;
+        // Keep the front group fully framed. Progressively release distant runners
+        // instead of snapping the view whenever third and fourth swap places.
+        for(int i=0;i<runners.Length;i++)
         {
+            var runner = runners[i];
             var delta = runner.position + Vector3.up*1.08f + runner.forward*.19f - origin;
             var point = new Vector2(Vector3.Dot(right,delta),Vector3.Dot(up,delta));
             var radius = new Vector2(Extent(right,runner),Extent(up,runner));
-            low = Vector2.Min(low,point-radius);
-            high = Vector2.Max(high,point+radius);
+            float behind = (float)(position[Leader]-position[i]);
+            if(behind<=4.5f)
+            {
+                requiredLow=Vector2.Min(requiredLow,point-radius);
+                requiredHigh=Vector2.Max(requiredHigh,point+radius);
+            }
+            // Make room before a fast challenger reaches the front group.
+            float closing = Mathf.Clamp(velocity[i]-velocity[Leader],0,5);
+            float release = Mathf.Max(0,behind-4.5f-.42f*closing)*1.55f;
+            low = Vector2.Min(low,point-radius+Vector2.one*release);
+            high = Vector2.Max(high,point+radius-Vector2.one*release);
         }
-        Vector2 mid = (high+low)*.5f;
-        Vector2 span = high-low;
-        // Leave room for the header and progress row, plus a little space ahead.
-        float size = Mathf.Max(4.3f,Mathf.Max(span.y/.735f,span.x/(camera.aspect*.81f))*.5f);
+        float dt = (float)((tick-previousTick)/Pack.Hz);
+        float ease = previousSize==0 ? 1 : 1-Mathf.Exp(-3.8f*dt);
+        Vector2 mid = Vector2.Lerp(previousMid,(high+low)*.5f,ease);
+        // Expand immediately when needed, then ease back toward the front group.
+        var half = Vector2.Max(high-mid,mid-low);
+        float needed = Mathf.Max(4.7f,Mathf.Max(half.y/.716f,half.x/(camera.aspect*.78f)));
+        var requiredHalf = Vector2.Max(requiredHigh-mid,mid-requiredLow);
+        float minimum = Mathf.Max(requiredHalf.y/.73f,requiredHalf.x/(camera.aspect*.79f));
+        float rate = needed>previousSize ? 1-Mathf.Exp(-9*dt) : ease*.6f;
+        float size = previousSize==0 ? needed : Mathf.Max(minimum,Mathf.Lerp(previousSize,needed,rate));
+        previousTick=tick;
+        previousSize=size;
+        previousMid=mid;
         camera.orthographicSize = size;
-        var aim = origin + right*(mid.x+.08f*size) + up*(mid.y-.03f*size);
+        var aim = origin + right*(mid.x+.10f*size) + up*(mid.y-.03f*size);
         camera.transform.SetPositionAndRotation(aim-forward*32,rotation);
     }
 

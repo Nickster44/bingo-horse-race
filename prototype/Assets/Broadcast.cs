@@ -6,10 +6,10 @@ public sealed class Broadcast : MonoBehaviour
     readonly Demo demo = new Demo();
     Race race => demo.Race;
     Transform stripe;
-    readonly Transform[] runners = new Transform[5];
+    readonly Transform[] runners = new Transform[Race.Horses];
     Pack pack => demo.Pack;
-    readonly Color[] silks = {new Color(.85f,.12f,.16f),new Color(.05f,.4f,.97f),
-        new Color(1,.72f,.04f),new Color(.08f,.73f,.44f),new Color(.65f,.27f,.93f)};
+    readonly Color[] silks = new Color[Race.Horses];
+    public static float Lane(int i) => (i-7)*1.4f;
     Camera view;
     CameraDirector director;
 
@@ -81,12 +81,13 @@ public sealed class Broadcast : MonoBehaviour
         {
             float s = j*Half/100;
             var rot = Quaternion.LookRotation(Track(s+.1f)-Track(s-.1f));
-            Part(null,Track(s),new Vector3(11,.06f,2.1f),new Color(.75f,.54f,.35f)).rotation = rot;
-            Part(null,Track(s,-5.5f)+Vector3.up*.75f,new Vector3(.1f,.15f,1.6f),Color.white).rotation = rot;
+            Part(null,Track(s),new Vector3(22,.06f,2.35f),new Color(.75f,.54f,.35f)).rotation = rot;
+            Part(null,Track(s,-11)+Vector3.up*.75f,new Vector3(.1f,.15f,1.65f),Color.white).rotation = rot;
         }
-        for(int i=0;i<5;i++)
+        for(int i=0;i<Race.Horses;i++)
         {
-            var root = runners[i] = new GameObject(Race.Letters[i].ToString()).transform;
+            silks[i] = Color.HSVToRGB((i*.618034f+.02f)%1,.83f,1);
+            var root = runners[i] = new GameObject("Horse "+(i+1)).transform;
             Color coat = new Color(.32f,.16f,.09f);
             Part(root,new Vector3(0,1,0),new Vector3(.7f,.86f,2),coat,true);
             Part(root,new Vector3(0,1.38f,.74f),new Vector3(.45f,1,.55f),coat,true).localRotation = Quaternion.Euler(28,0,0);
@@ -97,8 +98,8 @@ public sealed class Broadcast : MonoBehaviour
                 Part(root,new Vector3(k%2==0?.2f:-.2f,.52f,k<2?.62f:-.62f),new Vector3(.14f,1,.16f),coat);
         }
         stripe = new GameObject("Finish").transform;
-        for(int k=0;k<40;k++)
-            Part(stripe,new Vector3((k%2-.5f)*.24f,.05f,(k/2-9.5f)*.54f),
+        for(int k=0;k<80;k++)
+            Part(stripe,new Vector3((k%2-.5f)*.24f,.05f,(k/2-19.5f)*.54f),
                 new Vector3(.24f,.024f,.54f),(k+k/2)%2==0 ? navy : Color.white);
         stripe.gameObject.SetActive(false);
         CreateOverlay();
@@ -127,22 +128,22 @@ public sealed class Broadcast : MonoBehaviour
         var check = new CameraCheck();
         bool clip = System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-raceClip")>=0;
         int frame = 0;
-        while(race.Id<5 && pack.Tick<15000)
+        while(race.Id<Race.Horses && pack.Tick<45000)
         {
             Advance();
             Present(1);
-            check.Inspect(view,runners,demo,director.Current);
+            check.Inspect(view,runners,demo,director,labels);
             int tick = pack.Tick;
             int delta = demo.Plan==null ? -10000 : tick-(int)System.Math.Ceiling(demo.Plan.WinnerTick);
             string name = null;
             if(race.Id==0)
             {
-                if(tick==440 || tick==650 || tick==880 || tick==1261) name=tick.ToString();
+                if(tick==440 || tick==650 || tick==880 || tick==1090 || tick==1261) name=tick.ToString();
                 if(delta==-18 || delta==0 || delta==12) name="finish"+delta;
             }
-            else if(delta==0) name="winner"+Race.Letters[race.Winner];
+            else if(delta==0) name="winner"+(race.Winner+1);
             bool saveClip = clip && race.Id==0 && tick%2==0 &&
-                ((tick>=240 && tick<660) || (delta>=-210 && delta<90));
+                ((tick>=540 && tick<1200) || (delta>=-210 && delta<90));
             if(name==null && !saveClip) continue;
             view.Render();
             RenderTexture.active = view.targetTexture;
@@ -168,8 +169,9 @@ public sealed class Broadcast : MonoBehaviour
         var plan = demo.Plan;
         stripe.gameObject.SetActive(plan!=null);
         if(plan==null) return;
-        stripe.position = Track((float)(plan.Gate%Pack.Lap));
-        Debug.Log($"Demo {race.Id} seed 173 lock {plan.LockTick} winner {Race.Letters[plan.Winner]} gate {plan.Gate:F3} crossing ticks {plan.Crossing(0):F3} {plan.Crossing(1):F3} {plan.Crossing(2):F3} {plan.Crossing(3):F3} {plan.Crossing(4):F3}");
+        float gate = (float)(plan.Gate%Pack.Lap);
+        stripe.SetPositionAndRotation(Track(gate),Quaternion.LookRotation(Track(gate,-1)-Track(gate)));
+        Debug.Log($"Demo {race.Id} seed 173 lock {plan.LockTick} winner {plan.Winner+1} gate {plan.Gate:F3} crossing tick {plan.WinnerTick:F3}");
     }
 
     void LateUpdate()
@@ -181,27 +183,31 @@ public sealed class Broadcast : MonoBehaviour
 
     void Present(double alpha)
     {
-        double mean = 0;
-        for(int i=0;i<5;i++)
+        double front = director.Rank(pack,alpha);
+        for(int i=0;i<Race.Horses;i++)
         {
             double distance = pack.Sample(i,alpha);
-            mean += distance * .2;
+
             float d = (float)(distance % Pack.Lap);
             var root = runners[i];
-            root.position = Track(d,2*(i-2));
+            root.position = Track(d,Lane(i));
             root.rotation = Quaternion.LookRotation(Track(d+.1f)-Track(d-.1f));
             float phase = (float)(distance % 7) * (2*Mathf.PI/7) + i;
             for(int k=0;k<4;k++)
                 root.GetChild(5+k).localRotation = Quaternion.Euler(32*Mathf.Sin(phase+k*2),0,0);
         }
-        float center = (float)(mean % Pack.Lap);
+        float center = (float)(front % Pack.Lap);
         Vector3 dir = (Track(center+1)-Track(center-1)).normalized;
         double time = pack.Tick-1+alpha;
         director.Frame(runners,center,dir,time,demo.Plan);
         UpdateOverlay(demo.Plan!=null && time>=demo.Plan.WinnerTick);
     }
 
-    readonly TextMesh[] labels = new TextMesh[12];
+    const int Header = 2*Race.Horses, Result = Header+1;
+    readonly TextMesh[] labels = new TextMesh[Result+1];
+    readonly Transform[] tiles = new Transform[Race.Horses];
+    readonly Transform[,] pips = new Transform[Race.Horses,5];
+    readonly Vector2[] slots = new Vector2[Race.Horses];
     readonly Color navy = new Color(.045f,.105f,.19f);
 
     void CreateOverlay()
@@ -211,19 +217,35 @@ public sealed class Broadcast : MonoBehaviour
         {
             var panel = new GameObject("Panel").transform;
             panel.SetParent(view.transform,false);
-            float width = i<5 ? 44 : i<10 ? 150 : i==10 ? 1320 : 356;
-            float height = i<5 ? 44 : 62;
-            Part(panel,Vector3.forward*.1f,new Vector3(width,height,.1f),i<5?silks[i]*.75f:i==11 ? new Color(.04f,.38f,.27f) : navy);
-            var text = labels[i] = new GameObject("Letter").AddComponent<TextMesh>();
+            bool badge = i<Race.Horses;
+            float width = badge ? 44 : i<Header ? 82 : i==Header ? 1320 : 356;
+            float height = badge ? 40 : i<Header ? 70 : 62;
+            Color background = badge ? silks[i]*.45f : i==Result ? new Color(.04f,.38f,.27f) : navy;
+            var tile = Part(panel,Vector3.forward*.1f,new Vector3(width,height,.1f),background);
+            if(!badge && i<Header) tiles[i-Race.Horses]=tile;
+            if(i==Result) resultPanel=tile.GetComponent<Renderer>();
+            var text = labels[i] = new GameObject("Number").AddComponent<TextMesh>();
             text.transform.SetParent(panel,false);
             text.font = font;
-            text.fontSize = 34;
+            text.fontSize = badge ? 30 : 34;
             text.fontStyle = FontStyle.Bold;
             text.anchor = TextAnchor.MiddleCenter;
             text.characterSize = 10;
-            if(i==10) text.transform.localPosition = Vector3.left*175;
             text.GetComponent<Renderer>().sharedMaterial = font.material;
-            if(i<5) text.text = Race.Letters[i].ToString();
+            if(i==Header) text.transform.localPosition = Vector3.left*175;
+            if(i<Header) text.text = (i%Race.Horses+1).ToString();
+            if(!badge && i<Header)
+            {
+                int horse = i-Race.Horses;
+                text.transform.localPosition = Vector3.up*7;
+                Part(panel,new Vector3(0,32,0),new Vector3(82,6,.05f),silks[horse]);
+                for(int n=0;n<5;n++)
+                {
+                    var pos = new Vector3((n-2)*14,-21,0);
+                    Part(panel,pos,new Vector3(11,9,.04f),new Color(.19f,.27f,.36f));
+                    pips[horse,n]=Part(panel,pos-Vector3.forward*.05f,new Vector3(11,9,.04f),Color.white);
+                }
+            }
         }
     }
 
@@ -232,27 +254,56 @@ public sealed class Broadcast : MonoBehaviour
         float unit = 2*view.orthographicSize/720;
         var panel = labels[index].transform.parent;
         panel.localScale = Vector3.one*unit;
-        panel.localPosition = new Vector3((x-640)*unit,(y-360)*unit,index==11 ? 1.8f : 2);
+        panel.localPosition = new Vector3((x-640)*unit,(y-360)*unit,index==Result ? 1.8f : 2);
     }
 
-    int previousBall = -1;
+    int previousBall = -1, previousLeader = -1;
+    Renderer resultPanel;
     bool previousCrossing;
     void UpdateOverlay(bool crossed)
     {
-        for(int i=0;i<5;i++)
+        int used=0;
+        for(int rank=0;rank<Race.Horses;rank++)
         {
+            int i=director.Order[rank];
             var p = view.WorldToViewportPoint(runners[i].position+Vector3.up*1.45f);
-            Place(i,p.x*1280-48,p.y*720);
-            Place(i+5,320+i*160,50);
+            var slot = new Vector2(p.x*1280-42,p.y*720);
+            bool show=slot.x>26 && slot.x<1254 && slot.y>104 && slot.y<634;
+            for(int j=0;j<used && show;j++)
+                if(Mathf.Abs(slots[j].x-slot.x)<47 && Mathf.Abs(slots[j].y-slot.y)<43) show=false;
+            var panel=labels[i].transform.parent.gameObject;
+            if(panel.activeSelf!=show) panel.SetActive(show);
+            if(show)
+            {
+                slots[used++]=slot;
+                Place(i,slot.x,slot.y);
+            }
+            Place(i+Race.Horses,52+i*84,37);
         }
-        Place(10,640,689);
-        Place(11,1070,689);
+        Place(Header,640,689);
+        Place(Result,1070,689);
+        if(race.Winner<0 && (previousLeader!=director.Leader || previousBall<0))
+        {
+            previousLeader=director.Leader;
+            labels[Result].text = $"IN FRONT   #{previousLeader+1}";
+            resultPanel.sharedMaterial.color = new Color(.12f,.22f,.34f);
+        }
         if(race.Last==previousBall && crossed==previousCrossing) return;
         previousCrossing = crossed;
         previousBall = race.Last;
-        for(int i=0;i<5;i++) labels[i+5].text = Race.Letters[i]+"   "+race.Count(i)+"/5";
-        labels[10].text = "DEMO     /     BINGO RACING                 BALL   "+Race.Letters[(race.Last-1)/15]+race.Last;
-        labels[11].transform.parent.gameObject.SetActive(race.Winner>=0);
-        if(race.Winner>=0) labels[11].text = crossed ? Race.Letters[race.Winner]+"   WINS!" : "CONFIRMED   "+Race.Letters[race.Winner];
+        for(int i=0;i<Race.Horses;i++)
+            for(int n=0;n<5;n++) pips[i,n].gameObject.SetActive(n<race.Count(i));
+        int number = (race.Last-1)%Race.Horses+1;
+        for(int i=0;i<Race.Horses;i++)
+            tiles[i].GetComponent<Renderer>().sharedMaterial.color =
+                i==race.Winner ? new Color(.04f,.38f,.27f) :
+                i==number-1 ? new Color(.12f,.32f,.55f) : navy;
+        labels[Header].text = $"DEMO    /    BINGO RACING      {Race.Letters[(race.Last-1)/15]}{race.Last}    →    #{number}";
+        if(race.Winner>=0)
+        {
+            resultPanel.sharedMaterial.color = new Color(.04f,.38f,.27f);
+            previousLeader = -1;
+        }
+        if(race.Winner>=0) labels[Result].text = crossed ? $"#{race.Winner+1}   WINS!" : $"CONFIRMED   #{race.Winner+1}";
     }
 }
