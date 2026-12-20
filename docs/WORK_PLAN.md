@@ -4,11 +4,31 @@ Read the specification and AGENTS.md. Check git status and recent commits. Conti
 
 | Stage | Evidence required to advance |
 |---|---|
-| A. Workflow | Build from source, test synthetic scoring and inspect a player capture with five moving placeholders. |
+| A. Workflow | Build from source, test synthetic scoring and inspect a player capture with 15 moving placeholders. |
 | B. Motion | Run a ten-minute pause, bursts, ties and swaps. Check positive speed, bounded spread and order across lap wrap. Compare a replay at 30 and 60 FPS. |
-| C. Finish | Sweep all five winners every metre around the oval and either side of both gates. Verify earliest feasible straight, interpolated nose order, continuous velocity and reset cancellation. Record maximum and median delay. |
+| C. Finish | Sweep all 15 winners every metre around the oval and either side of both gates. Verify earliest feasible straight, interpolated nose order, continuous velocity and reset cancellation. Record maximum and median delay. |
 | D. Camera | Compare elevated, side and finish shots using the reference rubric. Inspect clips and reduced frames for clipping, hidden letters, rapid cuts and false visual winners. |
-| E. Review build | Cycle through all winners unattended. Provide Windows build, short clip, controls, known issues and development-machine frame times at both presets. Pause for rough draft review. |
+| E. Review build | Cycle through all 15 winners unattended. Provide Windows build, short clip, controls, known issues and development-machine frame times at both presets. Pause for rough draft review. |
+
+## December 19 revision · 15 horses
+
+The owner confirmed that numbered columns 1–15 race, and B/I/N/G/O are the five rows. See [the updated rules](PROJECT_SPECIFICATION.md) and [current captures](../references/README.md). Keep placeholder assets until the racing and camera pass review. Check existing owner assets and usage rights before considering purchases.
+
+- Verified the five calls for Horse 1, every possible winning column after 60 distinct nonwinning calls, duplicate and invalid packets, 500 seeded shuffles and all 15 scripted races.
+- Pack motion uses a 4.2 m target gap per missing call, up to 4.8 m/s speed adjustment and 0.30 s filter stages. The ten-minute tied hold, lead swaps and 30/60 Hz sampling comparisons passed. The finish sweep passed 5,115 scenarios with median 6.723 s and maximum 11.731 s from confirmation to crossing.
+- The single camera sorts unwrapped distances and protects the leader and everyone within 4.5 m. A closing-speed term anticipates arrivals. A 15-cell strip keeps scores visible offscreen. The physical lead is separate from winner confirmation. Badges near the edge or colliding with a higher-ranked badge can be hidden.
+- The player checked 29,096 simulation frames across 15 finishes. The front group remained in bounds. At least one trailer was outside the usable picture in 23,783 frames. Horse 1 fell over 8 m back and out of view, returned, took the lead and won. Peak zoom change was 2.53% per simulation step. Fixed lanes still force wide shots for contenders near opposite rails. Test lane changes and wider-field readability before polishing assets.
+
+### December 19 build and measurement
+
+Ran verify.ps1 -Clip, benchmark.ps1 and bundle.ps1. The extracted ZIP passed all 15 camera sequences and matched the original finish capture byte for byte. The 16-second clip shows the comeback and first finish. The demo uses the same call pattern rotated across numbered columns. Randomized scoring tests are independent of the demo.
+
+| Offscreen target | Mean FPS | P95 interval | Max interval | Intervals over 1.5× budget |
+|---|---:|---:|---:|---:|
+| 1080p/60 | 59.89 | 16.870 ms | 34.025 ms | 4 of 2276 |
+| 720p/30 | 30.00 | 33.499 ms | 38.008 ms | 0 of 1140 |
+
+Each measurement covered 38 seconds in the packaged Windows player with a hidden window. The 1080p P95 exceeded 16.7 ms. Device-wide GPU load varied from 4–45% and 25–47% respectively across samples after six seconds. Peak sampled device memory was 5,142 and 5,190 MiB. These include concurrent activity, so the difference cannot be attributed to the demo. Peak player working sets were 399 and 392 MiB. Venue performance and viewing distance still need validation.
 
 ## Decisions
 
@@ -16,7 +36,9 @@ Use installed Unity 6000.2.6f2 and Windows standalone support for the workflow e
 
 Work in small commits. Run regression checks after edits, inspect changed shots and record failures. Choose reversible defaults independently. When blocked on a later dependency, work on another offline test. Keep generated logs and builds local. Actual hall load, display readability, protocol and operator reset behavior remain separate deployment checks.
 
-## Evidence and handoff — December 17, 2026
+## Historical five-horse prototype — December 17, 2026
+
+The remaining entries describe the superseded rules. See the December 19 revision above for the active board mapping and current measurements.
 
 A passed locally. Run ../verify.ps1 from this directory. Export.Test checks range, duplicate calls, stale IDs, repeated resets, all 20 nonwinning calls, all five locks and 12,000 ticks over five demo races. The Windows player explicitly renders the camera to a texture because hidden-window screen capture produced black frames. Inspected the [1280×720 capture](../references/prototype-tick-880.png). All five identifiers are visible and counts match B2 at tick 880. This is a single frame. Pack width is roughly 30%, below the desired 65–85%. The legs and riders are placeholders.
 
