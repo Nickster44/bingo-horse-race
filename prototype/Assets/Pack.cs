@@ -7,12 +7,12 @@ public sealed class Pack
     public const double Lap = 160 + 44 * Math.PI;
     readonly double damping, start, cruise, gap, step, blend;
     readonly int seed;
-    readonly double[] goal = new double[5], first = new double[5], second = new double[5];
-    readonly double[] offset = new double[5], previous = new double[5];
+    readonly double[] goal = new double[Race.Horses], first = new double[Race.Horses], second = new double[Race.Horses];
+    readonly double[] offset = new double[Race.Horses], previous = new double[Race.Horses];
     public int Tick { get; private set; }
 
-    public Pack(int seed = 173, double cruise = 14, double gap = 2.5,
-                double maxCorrection = 3, double dampingSeconds = .36, double start = 10)
+    public Pack(int seed = 173, double cruise = 14, double gap = 4.2,
+                double maxCorrection = 4.8, double dampingSeconds = .30, double start = 10)
     {
         if (!(cruise > maxCorrection && maxCorrection > 0 && gap > 0 && dampingSeconds > 0))
             throw new ArgumentOutOfRangeException(nameof(cruise), "Require positive tuning and cruise above correction");
@@ -23,7 +23,7 @@ public sealed class Pack
         this.gap = gap;
         step = maxCorrection / Hz;
         blend = 1 - Math.Exp(-1 / (Hz * dampingSeconds));
-        for (int i=0; i<5; i++) previous[i] = start;
+        for (int i=0; i<Race.Horses; i++) previous[i] = start;
     }
 
     public double Distance(int i) => start + Tick * cruise / Hz + offset[i];
@@ -34,27 +34,27 @@ public sealed class Pack
     {
         var copy = new Pack(seed, cruise, gap, step * Hz, damping, start);
         copy.Tick = Tick;
-        Array.Copy(goal, copy.goal, 5);
-        Array.Copy(first, copy.first, 5);
-        Array.Copy(second, copy.second, 5);
-        Array.Copy(offset, copy.offset, 5);
-        Array.Copy(previous, copy.previous, 5);
+        Array.Copy(goal, copy.goal, Race.Horses);
+        Array.Copy(first, copy.first, Race.Horses);
+        Array.Copy(second, copy.second, Race.Horses);
+        Array.Copy(offset, copy.offset, Race.Horses);
+        Array.Copy(previous, copy.previous, Race.Horses);
         return copy;
     }
 
     public void Advance(Race race)
     {
         int lead = 0;
-        for (int i=0; i<5; i++) lead = Math.Max(lead, race.Count(i));
-        for (int i=0; i<5; i++)
+        for (int i=0; i<Race.Horses; i++) lead = Math.Max(lead, race.Count(i));
+        for (int i=0; i<Race.Horses; i++)
         {
             previous[i] = Distance(i);
             double phase = seed * .731 + race.Id * 2.17 + i * 2.4;
-            double wave = .78 * Math.Sin(Tick * (.71 + .06*i) / Hz + phase);
+            double wave = 1.35 * Math.Sin(Tick * (.71 + .06*i) / Hz + phase);
             double target = gap * (race.Count(i) - lead) + wave;
             // Keep the same integrator through lock. Tighten the field behind the winner.
             if (race.Winner >= 0)
-                target = i == race.Winner ? 0 : -2.7 - 1.15 * (4 - race.Count(i)) + .6 * wave;
+                target = i == race.Winner ? 0 : -3.1 - 3.6 * (4 - race.Count(i)) + .6 * wave;
             // A slew limit bounds speed. Cascaded filters soften acceleration and jerk
             // without overshoot on a burst or jumping on the next simulated race.
             goal[i] += Math.Max(-step, Math.Min(step, target - goal[i]));

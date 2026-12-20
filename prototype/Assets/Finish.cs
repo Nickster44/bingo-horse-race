@@ -7,7 +7,7 @@ public sealed class Finish
     public const double MinApproach = 4, MinMargin = 1.3;
     public readonly double Gate;
     public readonly int LockTick, Winner;
-    readonly double[] crossings = new double[5];
+    readonly double[] crossings = new double[Race.Horses];
     public double Crossing(int i) => crossings[i];
     public double WinnerTick => crossings[Winner];
     public int ResetTick => (int)Math.Ceiling(WinnerTick) + 5 * Pack.Hz;
@@ -24,7 +24,7 @@ public sealed class Finish
         if (race.Winner < 0) return null;
         var pack = live.Snapshot();
         double front = double.NegativeInfinity;
-        for (int i=0;i<5;i++) front = Math.Max(front, pack.Distance(i)+Nose);
+        for (int i=0;i<Race.Horses;i++) front = Math.Max(front, pack.Distance(i)+Nose);
         double half = Spacing * Math.Floor(front / Spacing);
         // Simulate only the locked state. No subsequent calls can alter these trajectories.
         for (int attempt=0;attempt<8;attempt++)
@@ -32,13 +32,13 @@ public sealed class Finish
             double gate = half + (attempt/2)*Spacing + (attempt%2==0 ? First : Last);
             if (gate<=front) continue;
             var plan = new Finish(gate, live.Tick, race.Winner);
-            int remaining = 5;
+            int remaining = Race.Horses;
             bool safe = true;
             while (remaining>0)
             {
                 if (pack.Tick-live.Tick >= 60*Pack.Hz) return null;
                 pack.Advance(race);
-                for (int i=0;i<5;i++)
+                for (int i=0;i<Race.Horses;i++)
                 {
                     if (plan.crossings[i]!=0 || pack.Distance(i)+Nose<gate) continue;
                     double before = pack.Sample(i,0);
@@ -48,7 +48,7 @@ public sealed class Finish
                     remaining--;
                     if (i!=race.Winner) continue;
                     if (tick-live.Tick < MinApproach*Pack.Hz) safe=false;
-                    for (int j=0;j<5;j++)
+                    for (int j=0;j<Race.Horses;j++)
                         if (i!=j && gate-Nose-pack.Sample(j,alpha)<MinMargin) safe=false;
                 }
             }

@@ -1,7 +1,7 @@
 # Bingo Horse Race — AI Development Brief
 
-**Revision:** 0.3 — December 17, 2026  
-**Status:** Editable proposal; not an implementation contract until reviewed.
+**Revision:** 0.4 — December 19, 2026
+**Status:** The owner confirmed the 15-horse scoring rule on December 19. Presentation and live integration remain provisional.
 
 ## 1. Mission
 
@@ -11,8 +11,8 @@ Act as a game technical director, graphics programmer, and software architect. C
 
 ## 2. Mandatory requirements
 
-- Five horses, corresponding to B, I, N, G, O (numbers 1–15, 16–30, 31–45, 46–60, 61–75).
-- First column to accumulate five distinct called balls wins. Confirm this mapping with the operator before integration; do not require all 15 numbers in a column.
+- Fifteen numbered horses represent columns 1–15. The five rows are B (1–15), I (16–30), N (31–45), G (46–60) and O (61–75).
+- Ball n advances horse 1 + ((n − 1) mod 15). Horse h wins when h, h+15, h+30, h+45 and h+60 have all been called in the same race, in any order. Horse 1 needs 1, 16, 31, 46, 61. Horse 15 needs 15, 30, 45, 60, 75. The first completed column locks the result.
 - Receive current ball information through a local network socket using an existing proprietary protocol. Protocol details will be supplied later. Do not invent its wire format.
 - 16:9 presentation, fullscreen, resolution-independent; default internal target is 1920×1080; 4K output may be upscaled.
 - Horses continuously gallop around a plausible oval track, generally remaining in a recognizable pack. Zero/one-ball horses tend toward the rear; four-ball horses tend toward the front.
@@ -21,13 +21,13 @@ Act as a game technical director, graphics programmer, and software architect. C
 
 ### Offline rough draft contract
 
-Launch a Windows player offline and watch a full synthetic race without editor setup. Mark the display DEMO. Start moving immediately, show five lettered runners and the latest accepted ball, display the winning letter on the first rendered frame after lock and hold the result for five seconds after crossing. Cycle winners on explicit simulated resets.
+Launch a Windows player offline and watch a full synthetic race without editor setup. Mark the display DEMO. Start moving immediately, show 15 numbered runners and the latest accepted ball, display the winning number on the first rendered frame after lock and hold the result for five seconds after crossing. Cycle winners on explicit simulated resets.
 
 | Input or condition | Expected behavior |
 |---|---|
 | New simulated race ID | Clear calls, lock, gate and result together. Ignore repeated resets for the current ID. |
 | Ordered calls in one tick | Process in source order before moving. Reject out-of-range, stale and duplicate calls without changing the display. |
-| Four in every column | All 20 calls can stand indefinitely. The next distinct valid ball locks exactly one winner. |
+| Four in every column | All 60 calls can stand indefinitely. The next distinct valid ball locks exactly one winner. |
 | Loss or unknown order before lock | Mark input uncertain and suspend scoring until trusted recovery. Never break a tie by lane or animation. |
 | Fifth distinct call | Freeze counts and latest accepted ball. Keep the result visible even if a safe gate is delayed. |
 | Reset mid-finish | Cancel pending shots and crossing callbacks from the previous race. |
@@ -59,7 +59,7 @@ The host PC has a dedicated GPU but also drives multiple monitor outputs and oth
 
 - Default to 1920×1080 internal resolution, 60 FPS cap, with selectable 30 FPS and 1280×720 fallback. Scale to the selected 16:9 output; native 4K rendering is optional, not a requirement.
 - Use URP forward rendering or Godot Mobile/Compatibility as appropriate. Avoid ray tracing, expensive global illumination, volumetric effects, real-time reflections and heavy postprocessing. Prefer baked/static environment lighting, one main light, limited shadow distance, simple materials and instanced scenery.
-- Use five shared-rig horse/jockey instances with material variants, LODs and modest texture sizes. Use spline-driven kinematic motion rather than full rigid-body simulation. Limit dust and crowd animation; no individual simulated spectators.
+- Use 15 shared-rig horse/jockey instances with material variants, LODs and modest texture sizes. Use spline-driven kinematic motion rather than full rigid-body simulation. Limit dust and crowd animation; no individual simulated spectators.
 - Provide configurable resolution scale, shadows, anti-aliasing, particles and frame cap. Avoid per-frame allocations and synchronous network I/O. Keep state processing independent of rendering speed.
 - Profile the packaged release on the actual host with all normal displays and applications active. Record CPU/GPU frame times, GPU utilization, VRAM, memory, dropped frames and impact on existing applications. Initial engineering target: 60 FPS with 95th-percentile frame time below 16.7 ms and approximately 30% GPU headroom under representative concurrent load; revise after hardware measurements. A stable 30 FPS mode is preferable to interfering with bingo operations. Do not claim these targets are validated.
 
@@ -67,7 +67,7 @@ The host PC has a dedicated GPU but also drives multiple monitor outputs and oth
 
 Maintain three independent layers:
 
-1. **Authoritative state:** unique called balls, five column counts, race identity, winner, input health.
+1. **Authoritative state:** unique called balls, 15 column counts, race identity, winner, input health.
 2. **Presentation simulation:** continuous distance, lane, velocity, acceleration, animation phase and visual offsets for each horse.
 3. **Broadcast director:** camera selection, framing, finish scheduling, graphics overlays and replay.
 
@@ -87,7 +87,7 @@ v_target_i = clamp(v_pack + Kp*(s_target_i - s_i), v_min, v_max)
 
 Smooth velocity with acceleration and jerk limits; integrate distance forward. Noise should be low-frequency, bounded, seeded per race, and independent of the winner. Avoid frame-by-frame random jitter. Suggested initial tuning: 2–4 m per ball, ±0.5–1 m visual variation, 12–16 m/s nominal gallop, 2–5 seconds to settle after a call. These are illustrative starting values, not validated horse biomechanics.
 
-Equal-count horses may exchange visual positions. Different-count horses may briefly overlap or challenge during transitions, but sustained inversions should be limited. A four-ball horse should appear close to the lead, not necessarily several lengths ahead. Keep all horses visible where practical. Use separate lanes or controlled lateral movement to avoid intersecting meshes; begin with fixed lanes and add passing behavior later. Match animation playback to ground speed and test for hoof sliding.
+Equal-count horses may exchange visual positions. Different-count horses may briefly overlap or challenge during transitions, but sustained inversions should be limited. A four-ball horse should appear close to the lead, not necessarily several lengths ahead. Focus on the front group. Trailing horses may leave the shot. Keep simulating them and frame rapid challengers as they close. Use separate lanes or controlled lateral movement to avoid intersecting meshes; begin with fixed lanes and add passing behavior later. Match animation playback to ground speed and test for hoof sliding.
 
 Between calls, maintain believable motion indefinitely without drifting apart, stopping, or crossing a meaningful active finish line. No horse can win from visual progress alone. Avoid repeatedly showing a scoreboard leader as though it has already won.
 
@@ -101,7 +101,7 @@ Evaluate each candidate using unwrapped distance, current velocity, remaining ap
 
 ### Offline gate experiment
 
-Use two possible placements on each 80 m straight, at 20 m and 60 m. Only the chosen stripe appears. Simulate a copy of the locked pack and check nose positions at the interpolated crossing. Take the first placement with at least four seconds of approach and a 1.3 m winning margin. The prototype checks physical feasibility. Camera visibility still needs review. See [the gate sweep](WORK_PLAN.md) before changing the spacing or cruise speed.
+Use two possible placements on each 80 m straight, at 20 m and 60 m. Only the chosen stripe appears. Simulate a copy of the locked pack and check nose positions at the interpolated crossing. Take the first placement with at least four seconds of approach and a 1.3 m winning margin. The prototype checks physical feasibility and tests projected finish order for every scripted winner. See [the gate sweep](WORK_PLAN.md) before changing the spacing or cruise speed.
 
 ### Finish choreography
 
@@ -121,8 +121,8 @@ Implement a shot state machine rather than a single camera rigidly attached to t
 
 | Shot | Purpose | Suggested behavior |
 |---|---|---|
-| Establishing wide | Show five horses and environment | Start, reset, occasional long idle |
-| Side tracking | Primary race view | Parallel to pack, all horses readable |
+| Establishing wide | Show the field and environment | Start, reset, occasional long idle |
+| Side tracking | Primary race view | Frame the leaders and their nearest challengers |
 | Three-quarter tracking | Depth and speed | Show leader plus challengers |
 | Elevated curve | Maintain visibility around bends | Smooth orbit or authored rail |
 | Finish approach | Build anticipation | Frame winner and selected gate |
@@ -135,11 +135,11 @@ Use blends for compatible shots; use deliberate hard cuts when blending would tr
 
 ### Distance-first broadcast composition
 
-The TVs will be viewed from a distance. Camera composition takes priority over environmental spectacle. Default to a medium side-tracking or slightly elevated three-quarter shot with the compact pack occupying roughly 65–85% of screen width and horse/jockey silhouettes approximately 20–35% of screen height where feasible. These are provisional framing targets, not rigid rules. Use a moderate telephoto-like perspective to reduce distracting perspective distortion; retain enough lateral separation to identify all five horses. Keep the leader and nearest challengers visible, with generous lead room. Avoid frequent aerial shots, extreme close-ups, shaky camera, excessive motion blur and rapid zooms. Use cuts to preserve composition when a continuous blend would be poor. During the finish, prioritize a clearly visible winner, challengers and line over dramatic angles. Evaluate screenshots at reduced size and on the actual TV from the farthest intended viewing location.
+The TVs will be viewed from a distance. Camera composition takes priority over environmental spectacle. Default to a medium side-tracking or slightly elevated three-quarter shot with the compact pack occupying roughly 65–85% of screen width and horse/jockey silhouettes approximately 20–35% of screen height where feasible. These are provisional framing targets, not rigid rules. Use a moderate telephoto-like perspective to reduce distracting perspective distortion; separate numbered contenders and allow distant trailers offscreen. Keep the leader and nearest challengers visible, with generous lead room. Avoid frequent aerial shots, extreme close-ups, shaky camera, excessive motion blur and rapid zooms. Use cuts to preserve composition when a continuous blend would be poor. During the finish, prioritize a clearly visible winner, challengers and line over dramatic angles. Evaluate screenshots at reduced size and on the actual TV from the farthest intended viewing location.
 
 ## 7. Visual direction and asset production
 
-Proposed style: semi-realistic sports broadcast, recognizable thoroughbred anatomy, jockeys in distinct colored silks, natural daylight, groomed dirt or turf track, white rails, grandstand and distant trees. Aim for polished semi-realistic sports-game graphics, not photorealism. Favor clean silhouettes, simplified background geometry, strong tonal separation, saturated jockey silks and restrained detail. Avoid cartoon proportions, excessive bloom, clutter, or unreadable overlays. Use large high-contrast labels and test them at distance; initial overlay text target 48–64 px at 1080p, subject to viewing tests. Use color plus large B/I/N/G/O identifiers; do not rely on color alone.
+Proposed style: semi-realistic sports broadcast, recognizable thoroughbred anatomy, jockeys in distinct colored silks, natural daylight, groomed dirt or turf track, white rails, grandstand and distant trees. Aim for polished semi-realistic sports-game graphics, not photorealism. Favor clean silhouettes, simplified background geometry, strong tonal separation, saturated jockey silks and restrained detail. Avoid cartoon proportions, excessive bloom, clutter, or unreadable overlays. Use large high-contrast labels and test them at distance; initial overlay text target 48–64 px at 1080p, subject to viewing tests. Use color plus large horse numbers 1–15; do not rely on color alone.
 
 ### AI-assisted asset pipeline
 
@@ -148,13 +148,13 @@ Proposed style: semi-realistic sports broadcast, recognizable thoroughbred anato
 - Use Blender for mesh cleanup, material variants, animation retargeting and export. AI-assisted Blender scripting can generate rails, track geometry, stands and props from parametric definitions.
 - Evaluate image-to-3D services such as Meshy or Tripo for static props or prototype meshes. Do not assume generated horse topology or automatic rigging will support realistic quadruped animation; test before committing.
 - Generate or source seamless PBR dirt, grass and other materials. Use instancing for repeated scenery, baked lighting where useful, and LODs for distant objects.
-- Reuse a common horse rig with five coat/silk variations, independent gait phase and subtle motion variation. Jockey animation should remain synchronized with the horse.
+- Reuse a common horse rig with 15 coat/silk variations, independent gait phase and subtle motion variation. Jockey animation should remain synchronized with the horse.
 
 ### Optional reference package (not yet generated)
 
 | File | Concept brief |
 |---|---|
-| `references/01_broadcast_view.png` | 16:9 side-on tracking shot, five realistic horses in a compact pack, daylight, visible track rails and grandstand, broadcast composition |
+| `references/01_broadcast_view.png` | 16:9 side-on tracking shot, leaders from a field of 15 numbered horses, daylight, visible track rails and grandstand, broadcast composition |
 | `references/02_horse_design.png` | Side and three-quarter thoroughbred/jockey concept, anatomically plausible, distinct silk colors, neutral lighting |
 | `references/03_track_environment.png` | Elevated view of an oval racetrack with two long straights, grandstand and unobstructed camera sightlines |
 | `references/04_finish_view.png` | 16:9 side-on finish-line composition, winner narrowly ahead, readable finish marker and room for result overlay |
@@ -173,11 +173,11 @@ State machine: `Idle → Racing → WinnerLocked → FinishSequence → Results 
 
 ## 9. Audience and operator experience
 
-Audience display: race view, compact five-column progress overlay (0–5), latest ball, leader identification, and winner banner. Make text legible at viewing distance; avoid unnecessary menus. Proposed operator controls: start/reset, manual test input, connection status, fullscreen, display selection, pause presentation, and logs. Test mode must be unmistakable and isolated from live operation. Keep live winner calculation active if presentation is paused, or explicitly disallow pause during a live race.
+Audience display: race view, 15 numbered progress cells with five marks each, latest ball, leader identification, and winner banner. Make text legible at viewing distance; avoid unnecessary menus. Proposed operator controls: start/reset, manual test input, connection status, fullscreen, display selection, pause presentation, and logs. Test mode must be unmistakable and isolated from live operation. Keep live winner calculation active if presentation is paused, or explicitly disallow pause during a live race.
 
 ## 10. Development milestones and acceptance tests
 
-1. **Technical spike:** select engine, build spline track, five placeholder horses, simulator, debug UI. Demonstrate stable pack behavior and both finish gates.
+1. **Technical spike:** select engine, build spline track, 15 placeholder horses, simulator, debug UI. Demonstrate stable pack behavior and both finish gates.
 2. **Camera/finish vertical slice:** implement director, finish feasibility planner and result overlay. Capture videos of representative races; refine timing before final art.
 3. **Asset integration:** rigged horses, jockeys, animation, environment, lighting, audio (optional). Verify performance and licenses.
 4. **Live integration:** decode supplied protocol, test against recorded packets, validate recovery and operator controls.
@@ -194,7 +194,7 @@ Acceptance tests:
 
 ## 11. Open decisions for owner review
 
-- [ ] Confirm B/I/N/G/O mapping, reset mechanism, and exactly five unique balls per winning column.
+- [ ] Confirm live reset and ordering semantics. The board mapping is confirmed.
 - [ ] Supply network transport (TCP/UDP), IP/port, sample packets, byte layout, event cadence and any sequence/reset/snapshot fields.
 - [ ] Confirm display PC OS, CPU, GPU model/VRAM, RAM, resolution, viewing distance, monitor count, existing applications and whether outputs mirror.
 - [ ] Choose preferred art realism, track surface, lighting, jockey colors, branding and audio.
