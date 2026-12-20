@@ -9,15 +9,6 @@ public static class FinishTests
         if (!ok) throw new Exception("Finish: "+reason);
     }
 
-    static double Next(double from)
-    {
-        double half = Math.Floor(from/Finish.Spacing)*Finish.Spacing;
-        if(from < half+20) return half+20;
-        if(from < half+60) return half+60;
-        return half+Finish.Spacing+20;
-    }
-
-    // Replay independently through each gate, including candidates the planner skipped.
     static double Sweep(int w, double nose, bool burst)
     {
         var race = new Race();
@@ -34,33 +25,44 @@ public static class FinishTests
         Check(plan!=null && pack.Tick==tick && plan.Winner==w,"lock");
         double[] speed = new double[Race.Horses];
         for(int i=0;i<Race.Horses;i++) speed[i] = tick==0 ? 14 : pack.Speed(i);
-        double candidate = Next(pack.Distance(w)+Finish.Nose);
+        double start = Math.Floor(plan.Gate/Finish.Spacing)*Finish.Spacing;
+        Check(plan.Gate-start>=Finish.Nose && plan.Gate-start<=79,"stripe off straight");
+        Check(plan.RevealTick>=tick && plan.WinnerTick-plan.RevealTick>=45,"reveal timing");
+        bool revealed=false;
         int crossed = 0;
         while(crossed<Race.Horses)
         {
+            double front=pack.Distance(0);
+            for(int h=1;h<Race.Horses;h++) front=Math.Max(front,pack.Distance(h));
+            if(!revealed && front>=start)
+            {
+                Check(plan.RevealTick==pack.Tick && front<start+80,"late or curved reveal");
+                revealed=true;
+            }
+            if(pack.Tick>=tick+81 && pack.Tick<plan.WinnerTick)
+            {
+                double root=pack.Distance(w);
+                bool possible=root%Finish.Spacing<=79-Finish.Nose &&
+                    (Math.Floor(root/Finish.Spacing)==Math.Floor((nose-Finish.Nose)/Finish.Spacing)
+                    || pack.Tick>=plan.RevealTick+81);
+                for(int j=0;j<Race.Horses;j++)
+                    if(j!=w && root-pack.Distance(j)<1.3) possible=false;
+                Check(!possible,"missed earlier finish");
+            }
             pack.Advance(race);
-            Check(pack.Tick-tick<1800,"timeout");
+            Check(pack.Tick-tick<900,"timeout");
             for(int i=0;i<Race.Horses;i++)
             {
                 double v = pack.Speed(i);
                 Check(v>0 && Math.Abs(v-speed[i])<.30,"velocity discontinuity");
                 speed[i]=v;
                 double noseNow = pack.Distance(i)+Finish.Nose;
-                if(i==w && candidate<plan.Gate-.00001 && noseNow>=candidate)
-                {
-                    double alpha = 1-(noseNow-candidate)*Pack.Hz/v;
-                    bool feasible = pack.Tick-1+alpha-tick>=Finish.MinApproach*Pack.Hz;
-                    for(int j=0;j<Race.Horses;j++)
-                        if(j!=w && candidate-pack.Sample(j,alpha)-Finish.Nose<Finish.MinMargin) feasible=false;
-                    Check(!feasible,"skipped a feasible gate");
-                    candidate=Next(candidate+.00001);
-                }
                 if(noseNow<plan.Gate || pack.Sample(i,0)+Finish.Nose>=plan.Gate) continue;
                 double actual = pack.Tick-(noseNow-plan.Gate)*Pack.Hz/v;
                 Check(Math.Abs(actual-plan.Crossing(i))<1e-6,"forecast drift");
                 if(i==w)
                 {
-                    Check(actual-tick>=4*Pack.Hz,"too soon");
+                    Check(revealed && actual>=plan.RevealTick+45-1e-6,"too soon");
                     for(int j=0;j<Race.Horses;j++)
                         if(j!=w) Check(plan.Gate-Finish.Nose-pack.Sample(j,actual-pack.Tick+1)>=1.299999,"margin");
                 }
@@ -68,7 +70,12 @@ public static class FinishTests
                 crossed++;
             }
         }
-        Check(Math.Abs(candidate-plan.Gate)<.00001,"gate location");
+        if(!burst)
+        {
+            double local=(nose-Finish.Nose+Pack.Lap)%Finish.Spacing;
+            if(local<59) Check(plan.RevealTick==tick && plan.WinnerTick-tick<=90,"straight delay");
+            if(local>=80) Check(plan.WinnerTick-plan.RevealTick==81,"curve delay");
+        }
         return (plan.WinnerTick-tick)/Pack.Hz;
     }
 
@@ -78,7 +85,7 @@ public static class FinishTests
         for(int w=0;w<Race.Horses;w++)
         {
             for(int m=0;m<Pack.Lap;m++) delays.Add(Sweep(w,m,false));
-            foreach(double gate in new[]{20.0,60.0,20+Finish.Spacing,60+Finish.Spacing})
+            foreach(double gate in new[]{Finish.Nose,80+Finish.Nose,Finish.Nose+Finish.Spacing,80+Finish.Nose+Finish.Spacing})
                 foreach(double dx in new[]{-.01,0,.01}) delays.Add(Sweep(w,gate+dx,false));
             for(int m=0;m<Pack.Lap;m+=10) delays.Add(Sweep(w,m,true));
         }
