@@ -9,18 +9,28 @@ public sealed class CameraCheck
     bool trailed, returned, passed=true;
     CameraDirector.Shot last;
     int changed = -1000;
+    int shots, delayed, immediate;
 
-    public void Inspect(Camera camera, Transform[] horses, Demo demo, CameraDirector director, TextMesh[] labels)
+    public void Inspect(Camera camera, Transform[] horses, Demo demo, CameraDirector director, TextMesh[] labels, bool stripe)
     {
         int tick = demo.Pack.Tick;
         frames++;
+        shots |= 1<<(int)director.Current;
+        var active=demo.Plan;
+        Check(stripe==(active!=null && tick>=active.RevealTick),"stripe timing",tick);
+        if(active!=null && tick==active.LockTick+1)
+        {
+            if(stripe) immediate++;
+            else delayed++;
+        }
         if(last!=director.Current)
         {
-            Check(tick-changed>=4*Pack.Hz || director.Current==CameraDirector.Shot.Finish,"rapid shot",tick);
+            if(last<=CameraDirector.Shot.Chase && director.Current<=CameraDirector.Shot.Chase)
+                Check(tick-changed>=4*Pack.Hz,"rapid shot",tick);
             changed = tick;
             last = director.Current;
         }
-        if(previousSize>0) maxZoom=Mathf.Max(maxZoom,Mathf.Abs(camera.orthographicSize/previousSize-1));
+        if(previousSize>0 && !director.Cut) maxZoom=Mathf.Max(maxZoom,Mathf.Abs(camera.orthographicSize/previousSize-1));
         previousSize=camera.orthographicSize;
         Vector2 Pixel(Vector3 world) => Vector2.Scale(camera.WorldToViewportPoint(world),new Vector2(1280,720));
         int leader = director.Leader;
@@ -33,7 +43,7 @@ public sealed class CameraCheck
             var h = horses[i];
             double gap = demo.Pack.Distance(leader)-demo.Pack.Distance(i);
             Check(gap>=0,"leader order",tick);
-            if(gap<=4.5)
+            if(director.CloseUp ? i==active.Winner : gap<=4.5)
             {
                 for(int k=0;k<8;k++)
                 {
@@ -62,6 +72,11 @@ public sealed class CameraCheck
         }
         if(crop) cropped++;
         var plan=demo.Plan;
+        if(stripe && plan.WinnerTick-tick<=81 && tick<=plan.WinnerTick)
+        {
+            var line=Pixel(Broadcast.Track((float)(plan.Gate%Pack.Lap),Broadcast.Lane(plan.Winner)));
+            Check(line.x>10 && line.x<1270,"stripe offscreen",tick);
+        }
         if(plan==null || tick!=(int)Math.Ceiling(plan.WinnerTick)) return;
         finishes++;
         Check(director.Current==CameraDirector.Shot.Finish && leader==plan.Winner,"finish framing",tick);
@@ -81,7 +96,8 @@ public sealed class CameraCheck
 
     public bool Report()
     {
+        Debug.Log($"Camera shots {shots}, immediate {immediate}, delayed {delayed}");
         Debug.Log($"Camera frames {frames}, finishes {finishes}, min badge spacing {minBadge:F1}, peak zoom step {maxZoom:P2}, cropped {cropped}, swaps {swaps}, trailed {trailed}, returned {returned}");
-        return passed && finishes==Race.Horses && minBadge>=42 && cropped>0 && swaps>15 && maxZoom<.05f && returned;
+        return shots==511 && delayed>0 && immediate>0 && passed && finishes==Race.Horses && minBadge>=42 && cropped>0 && swaps>15 && maxZoom<.05f && returned;
     }
 }

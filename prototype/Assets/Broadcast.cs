@@ -82,6 +82,9 @@ public sealed class Broadcast : MonoBehaviour
             float s = j*Half/100;
             var rot = Quaternion.LookRotation(Track(s+.1f)-Track(s-.1f));
             Part(null,Track(s),new Vector3(22,.06f,2.35f),new Color(.75f,.54f,.35f)).rotation = rot;
+            // Posts give low tracking shots a speed reference on the straights.
+            if(j%3==0)
+                Part(null,Track(s,-11)+Vector3.up*.37f,new Vector3(.11f,.76f,.11f),Color.white).rotation=rot;
             Part(null,Track(s,-11)+Vector3.up*.75f,new Vector3(.1f,.15f,1.65f),Color.white).rotation = rot;
         }
         for(int i=0;i<Race.Horses;i++)
@@ -97,11 +100,15 @@ public sealed class Broadcast : MonoBehaviour
             for(int k=0;k<4;k++)
                 Part(root,new Vector3(k%2==0?.2f:-.2f,.52f,k<2?.62f:-.62f),new Vector3(.14f,1,.16f),coat);
         }
+        foreach(var root in runners)
+            Part(root,new Vector3(.08f,.036f,0),new Vector3(.83f,.01f,2.42f),new Color(.52f,.35f,.23f),true);
         stripe = new GameObject("Finish").transform;
         for(int k=0;k<80;k++)
             Part(stripe,new Vector3((k%2-.5f)*.24f,.05f,(k/2-19.5f)*.54f),
                 new Vector3(.24f,.024f,.54f),(k+k/2)%2==0 ? navy : Color.white);
         stripe.gameObject.SetActive(false);
+        for(int k=0;k<6;k++)
+            Part(stripe,new Vector3(0,.2f+.4f*k,10.8f),new Vector3(.26f,.4f,.26f),k%2==0 ? navy : Color.white);
         CreateOverlay();
         if(capture!=null)
         {
@@ -132,18 +139,18 @@ public sealed class Broadcast : MonoBehaviour
         {
             Advance();
             Present(1);
-            check.Inspect(view,runners,demo,director,labels);
+            check.Inspect(view,runners,demo,director,labels,stripe.gameObject.activeSelf);
             int tick = pack.Tick;
             int delta = demo.Plan==null ? -10000 : tick-(int)System.Math.Ceiling(demo.Plan.WinnerTick);
             string name = null;
             if(race.Id==0)
             {
-                if(tick==440 || tick==650 || tick==880 || tick==1090 || tick==1261) name=tick.ToString();
-                if(delta==-18 || delta==0 || delta==12) name="finish"+delta;
+                if(tick==90 || tick==330 || tick==710 || tick==900 || tick==1150 || tick==440 || tick==650 || tick==880 || tick==1090 || tick==1261) name=tick.ToString();
+                if(delta==-18 || delta==0 || delta==12 || delta==70 || delta==145 || delta==230) name="finish"+delta;
             }
             else if(delta==0) name="winner"+(race.Winner+1);
-            bool saveClip = clip && race.Id==0 && tick%2==0 &&
-                ((tick>=540 && tick<1200) || (delta>=-210 && delta<90));
+            if(race.Id==1 && tick==demo.Plan?.RevealTick) name="reveal";
+            bool saveClip = clip && tick%2==0 && race.Id<2;
             if(name==null && !saveClip) continue;
             view.Render();
             RenderTexture.active = view.targetTexture;
@@ -156,6 +163,7 @@ public sealed class Broadcast : MonoBehaviour
             if(saveClip) System.IO.File.WriteAllBytes(System.IO.Path.ChangeExtension(capture,$"clip{frame++:D4}.png"),bytes);
             if(tex.GetPixel(640,360).g < .02f) { Application.Quit(2); yield break; }
         }
+        if(clip) System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(capture,"count"),frame.ToString());
         Application.Quit(check.Report() ? 0 : 3);
     }
 
@@ -167,11 +175,11 @@ public sealed class Broadcast : MonoBehaviour
         demo.Advance();
         if(oldPlan==demo.Plan) return;
         var plan = demo.Plan;
-        stripe.gameObject.SetActive(plan!=null);
+        stripe.gameObject.SetActive(false);
         if(plan==null) return;
         float gate = (float)(plan.Gate%Pack.Lap);
         stripe.SetPositionAndRotation(Track(gate),Quaternion.LookRotation(Track(gate,-1)-Track(gate)));
-        Debug.Log($"Demo {race.Id} seed 173 lock {plan.LockTick} winner {plan.Winner+1} gate {plan.Gate:F3} crossing tick {plan.WinnerTick:F3}");
+        Debug.Log($"Demo {race.Id} seed 173 lock {plan.LockTick} winner {plan.Winner+1} reveal {plan.RevealTick} gate {plan.Gate:F3} crossing tick {plan.WinnerTick:F3}");
     }
 
     void LateUpdate()
@@ -199,7 +207,9 @@ public sealed class Broadcast : MonoBehaviour
         float center = (float)(front % Pack.Lap);
         Vector3 dir = (Track(center+1)-Track(center-1)).normalized;
         double time = pack.Tick-1+alpha;
-        director.Frame(runners,center,dir,time,demo.Plan);
+        bool visible=demo.Plan!=null && time>=demo.Plan.RevealTick;
+        if(stripe.gameObject.activeSelf!=visible) stripe.gameObject.SetActive(visible);
+        director.Frame(runners,center,dir,time,demo.Plan,race.Id);
         UpdateOverlay(demo.Plan!=null && time>=demo.Plan.WinnerTick);
     }
 
@@ -268,7 +278,8 @@ public sealed class Broadcast : MonoBehaviour
             int i=director.Order[rank];
             var p = view.WorldToViewportPoint(runners[i].position+Vector3.up*1.45f);
             var slot = new Vector2(p.x*1280-42,p.y*720);
-            bool show=slot.x>26 && slot.x<1254 && slot.y>104 && slot.y<634;
+            if(director.CloseUp) slot = new Vector2(p.x*1280,Mathf.Min(585,p.y*720+40+310/view.orthographicSize));
+            bool show=(!director.CloseUp || i==race.Winner) && slot.x>26 && slot.x<1254 && slot.y>104 && slot.y<634;
             for(int j=0;j<used && show;j++)
                 if(Mathf.Abs(slots[j].x-slot.x)<47 && Mathf.Abs(slots[j].y-slot.y)<43) show=false;
             var panel=labels[i].transform.parent.gameObject;

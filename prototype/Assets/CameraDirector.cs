@@ -2,10 +2,15 @@ using UnityEngine;
 
 public sealed class CameraDirector
 {
-    public enum Shot { Tracking, Bend, Finish }
+    public enum Shot { Sweep, Rail, Overlook, HeadOn, Chase, Approach, Finish, Victory, Pullback }
+    static readonly Shot[] rotationOrder = {Shot.Sweep, Shot.Rail, Shot.Overlook, Shot.HeadOn, Shot.Chase};
+    public bool CloseUp => Current==Shot.Victory || Current==Shot.Pullback;
+    public bool Cut { get; private set; }
+    int raceId = -1;
+    double started;
     public Shot Current { get; private set; }
-    double lastSwitch = -1000;
-    float fromBend, fromFinish, bend, finish;
+    double lastSwitch;
+
     readonly Camera camera;
     public readonly int[] Order = new int[Race.Horses];
     readonly float[] velocity = new float[Race.Horses];
@@ -34,34 +39,70 @@ public sealed class CameraDirector
     }
     public CameraDirector(Camera camera) { this.camera = camera; }
 
-    // Use continuous weights across each transition, independent of render cadence.
-    public void Frame(Transform[] runners, float center, Vector3 tangent, double tick, Finish plan)
+    // Cut between separated rigs. Move continuously within each shot, on the
+    // simulation clock, so captures and the interactive player share timing.
+    public void Frame(Transform[] runners, float center, Vector3 tangent, double tick, Finish plan, int id)
     {
-        float local = center % (float)Finish.Spacing;
-        bool curve = local>=80;
-        float until = plan==null ? float.PositiveInfinity : (float)((plan.WinnerTick-tick)/Pack.Hz);
-        bool approaching = until<=2.45f && until>=-1.5f;
-        Shot target = approaching ? Shot.Finish : curve ? Shot.Bend : Shot.Tracking;
-        bool ordinary = tick-lastSwitch>=4*Pack.Hz && (until>6.45f || until< -1.5f);
-        if(target!=Current && (approaching || ordinary || (Current==Shot.Finish && plan==null)))
+        bool reset = id!=raceId;
+        if(reset) { started=tick; raceId=id; }
+        float age=(float)((tick-started)/Pack.Hz);
+        float until=plan==null ? float.PositiveInfinity : (float)((plan.WinnerTick-tick)/Pack.Hz);
+        int slot=(int)(age/4.2f)%5;
+        Shot target = rotationOrder[(slot+id%5*2)%rotationOrder.Length];
+        if(plan!=null)
         {
-            fromBend = bend;
-            fromFinish = finish;
-            Current = target;
-            lastSwitch = tick;
+            if(until<=-2.95f) target=Shot.Pullback;
+            else if(until<=-.68f) target=Shot.Victory;
+            else if(until<=1.6f || (plan.WinnerTick-plan.LockTick<=2*Pack.Hz)) target=Shot.Finish;
+            else target=Shot.Approach;
+        }
+        Cut=reset || Current!=target;
+        if(Cut)
+        {
+            Current=target;
+            previousSize=0;
+            lastSwitch=tick;
             Debug.Log($"Shot {Current} at {tick:F1}");
         }
-        float weight = Mathf.SmoothStep(0,1,(float)((tick-lastSwitch)/(2*Pack.Hz)));
-        bend = Mathf.Lerp(fromBend,Current==Shot.Bend ? 1 : 0,weight);
-        finish = Mathf.Lerp(fromFinish,Current==Shot.Finish ? 1 : 0,weight);
-        float yaw = Mathf.Lerp(25,15,bend)*(1-finish);
-        float elevation = Mathf.Lerp(46+6*bend,53,finish);
+        float seconds=(float)((tick-lastSwitch)/Pack.Hz);
+        float t=Mathf.SmoothStep(0,1,seconds/4.2f);
+        float yaw, elevation, floor=4.7f, zoom=1;
+        switch(Current)
+        {
+            case Shot.Rail:
+                yaw=Mathf.Lerp(17,-12,t); elevation=16+6*t; floor=3.35f; break;
+            case Shot.Overlook:
+                yaw=Mathf.Lerp(-28,16,t); elevation=51; zoom=1.22f-.2f*t; break;
+            case Shot.HeadOn:
+                yaw=Mathf.Lerp(-56,-22,t); elevation=23-9*t; floor=3.4f; break;
+            case Shot.Chase:
+                yaw=Mathf.Lerp(54,24,t); elevation=21+16*t; floor=3.9f; break;
+            case Shot.Approach:
+                yaw=Mathf.Lerp(-33,0,t); elevation=29+12*t; break;
+            case Shot.Finish:
+                yaw=0; elevation=42; floor=4; break;
+            case Shot.Victory:
+                t=Mathf.SmoothStep(0,1,seconds/2.27f);
+                yaw=Mathf.Lerp(-62,-12,t); elevation=11+7*t; floor=2.35f-.4f*t; break;
+            case Shot.Pullback:
+                t=Mathf.SmoothStep(0,1,seconds/2.05f);
+                yaw=Mathf.Lerp(32,58,t); elevation=24+23*t; floor=3.4f+5.5f*t; break;
+            default:
+                yaw=Mathf.Lerp(38,12,t); elevation=44-15*t; zoom=1.15f-.15f*t; break;
+        }
         var inward = Vector3.Cross(tangent,Vector3.up);
         var horizontal = Quaternion.AngleAxis(yaw,Vector3.up)*inward;
         var rotation = Quaternion.LookRotation(horizontal)*Quaternion.Euler(elevation,0,0);
         var right = rotation*Vector3.right;
         var up = rotation*Vector3.up;
         var forward = rotation*Vector3.forward;
+        if(CloseUp)
+        {
+            var focus=runners[plan.Winner].position+Vector3.up*1.12f+right*.18f;
+            camera.orthographicSize=floor;
+            camera.transform.SetPositionAndRotation(focus-forward*32,rotation);
+            return;
+        }
         var origin = Broadcast.Track(center);
         Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
         Vector2 requiredLow = low, requiredHigh = high;
@@ -85,12 +126,21 @@ public sealed class CameraDirector
             low = Vector2.Min(low,point-radius+Vector2.one*release);
             high = Vector2.Max(high,point+radius-Vector2.one*release);
         }
+        if(Current==Shot.Finish && until>0)
+        {
+            // Reserve space in front of the pack for the line. As the distance
+            // closes, let the group retake the frame without changing the axis.
+            float gateX=Vector3.Dot(Broadcast.Track((float)(plan.Gate%Pack.Lap))-origin,right);
+            high.x=Mathf.Max(high.x,gateX+.6f);
+            requiredHigh.x=Mathf.Max(requiredHigh.x,gateX+.6f);
+        }
         float dt = (float)((tick-previousTick)/Pack.Hz);
         float ease = previousSize==0 ? 1 : 1-Mathf.Exp(-3.8f*dt);
         Vector2 mid = Vector2.Lerp(previousMid,(high+low)*.5f,ease);
         // Expand immediately when needed, then ease back toward the front group.
+        if(Current==Shot.Finish) mid.x=(low.x+high.x)*.5f;
         var half = Vector2.Max(high-mid,mid-low);
-        float needed = Mathf.Max(4.7f,Mathf.Max(half.y/.716f,half.x/(camera.aspect*.78f)));
+        float needed = zoom*Mathf.Max(floor,Mathf.Max(half.y/.716f,half.x/(camera.aspect*.78f)));
         var requiredHalf = Vector2.Max(requiredHigh-mid,mid-requiredLow);
         float minimum = Mathf.Max(requiredHalf.y/.73f,requiredHalf.x/(camera.aspect*.79f));
         float rate = needed>previousSize ? 1-Mathf.Exp(-9*dt) : ease*.6f;

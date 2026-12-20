@@ -1,6 +1,6 @@
 # Bingo Horse Race — AI Development Brief
 
-**Revision:** 0.4 — December 19, 2026
+**Revision:** 0.5 — December 20, 2026
 **Status:** The owner confirmed the 15-horse scoring rule on December 19. Presentation and live integration remain provisional.
 
 ## 1. Mission
@@ -32,7 +32,7 @@ Launch a Windows player offline and watch a full synthetic race without editor s
 | Fifth distinct call | Freeze counts and latest accepted ball. Keep the result visible even if a safe gate is delayed. |
 | Reset mid-finish | Cancel pending shots and crossing callbacks from the previous race. |
 
-Use ordered input, 60 Hz simulation and independent display refresh. Log scenario, seed, lock tick, gate distance, nose crossing times and shot changes. A half-lap longer than 12 seconds at cruise can already exceed the desired delay before adding approach time. Measure lock-to-crossing delay over the whole lap before committing to gate spacing.
+Use ordered input, 60 Hz simulation and independent display refresh. Log scenario, seed, lock tick, gate distance, nose crossing times and shot changes. Measure both confirmation-to-crossing and reveal-to-crossing delays across the full lap.
 
 ## 3. Recommended platform and AI workflow
 
@@ -93,15 +93,11 @@ Between calls, maintain believable motion indefinitely without drifting apart, s
 
 ## 5. Dynamic finish system — highest technical priority
 
-### Recommended strategy: two candidate finish zones
+### Place the stripe on demand
 
-Author two straight sections with predefined safe finish gates, camera anchors, and approach distances. During normal racing neither gate is presented as an active finish. Use neutral track markings and avoid a permanently prominent finish banner. On the winning ball, lock the winner immediately, then select a reachable gate ahead of the pack. Activate its presentation through a camera cut, broadcast graphic, or previously unobtrusive track-side signage. Do not visibly teleport a line or horses.
+Confirm the result immediately. If the front of the field is already on a straight with room for a clear finish, display the stripe on that straight at lock. If the leaders are rounding a bend, hold the marker until they enter the next straight. A lock too near the end of a straight can also require the next one. Keep the marker fixed once shown.
 
-Evaluate each candidate using unwrapped distance, current velocity, remaining approach length, curvature, camera visibility, and feasible acceleration. Select the earliest gate for which the winner can arrive first with a readable finish. If the nearest gate is too close, use the next gate or lap. Use a bounded, configurable finish duration; initial goal 4–12 seconds when feasible, with longer fallback permitted rather than an impossible maneuver.
-
-### Offline gate experiment
-
-Use two possible placements on each 80 m straight, at 20 m and 60 m. Only the chosen stripe appears. Simulate a copy of the locked pack and check nose positions at the interpolated crossing. Take the first placement with at least four seconds of approach and a 1.3 m winning margin. The prototype checks physical feasibility and tests projected finish order for every scripted winner. See [the gate sweep](WORK_PLAN.md) before changing the spacing or cruise speed.
+Forecast the locked pack in 60 Hz steps. Use the earliest winning nose position with at least 1.3 m of separation and at least 1 m of straight remaining. Normally allow 81 ticks (1.35 seconds) from reveal. If that would overshoot the straight, allow a shorter run of at least 45 ticks (0.75 seconds). A winner coming from behind can take longer. Project the other noses through the selected line and verify the winner crosses first. See [the sweep results](WORK_PLAN.md).
 
 ### Finish choreography
 
@@ -110,14 +106,12 @@ Use two possible placements on each 80 m straight, at 20 m and 60 m. Only the ch
 - Allow the winner to accelerate or maintain speed and competitors to ease slightly, without reversing or freezing.
 - Ensure no losing horse crosses the selected gate before the winner. Check continuous crossing times, not merely final positions. Account for the horse's nose rather than only its root transform.
 - Choose a feasible finish margin (initially 0.5–2 horse lengths, configurable); use a dramatic close finish only when consistent with the presentation.
-- Blend into a side-on finish camera; trigger victory graphics on crossing, then decelerate naturally or cut to a replay/celebration.
+- Cut to a side-on finish camera; trigger victory graphics on crossing, then decelerate naturally or cut to a replay/celebration.
 - Ignore later calls for winner selection until a valid reset; continue logging as appropriate.
-
-If fixed gates produce excessive delays, prototype a **virtual finish gate** chosen from a continuous interval on either straight, revealed only after a cut. Alternative: broadcast-style editorial cut to a separately staged finish segment, preserving horse order, apparent motion, lighting and screen direction. Never silently rewrite authoritative results. Prefer continuous physical motion over a hidden scene reset when feasible.
 
 ## 6. Cinematic camera director
 
-Implement a shot state machine rather than a single camera rigidly attached to the leader. Unity Cinemachine is a candidate for damping, target groups, spline/dolly motion, blends and composition; custom logic should decide when and where to shoot.
+Rotate through five moving shots at 4.2-second intervals, shifting the starting shot between races. Use a sweeping wide shot, a low rail pass, an elevated overview, a front three-quarter view and a rear chase. Finish coverage takes priority. Show the side-on crossing and hold it for 0.68 seconds, then swing around the winner from the front quarter to the side and pull away from behind. Resume the rotating race coverage at reset. Unity Cinemachine is a candidate for damping, target groups, spline/dolly motion, blends and composition; custom logic should decide when and where to shoot.
 
 | Shot | Purpose | Suggested behavior |
 |---|---|---|
@@ -199,7 +193,7 @@ Acceptance tests:
 - [ ] Confirm display PC OS, CPU, GPU model/VRAM, RAM, resolution, viewing distance, monitor count, existing applications and whether outputs mirror.
 - [ ] Choose preferred art realism, track surface, lighting, jockey colors, branding and audio.
 - [ ] Set asset budget and verify engine/asset licensing eligibility.
-- [ ] Agree acceptable delay between winning call and visual finish; decide whether both finish zones or virtual gates are acceptable.
+- [ ] Agree acceptable delay between winning call and visual finish; review the current dynamic placement on both straights.
 - [ ] Decide how long results remain and whether replay is wanted.
 - [ ] Decide operator interface location and whether the race starts automatically or manually.
 

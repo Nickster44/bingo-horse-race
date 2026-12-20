@@ -1,10 +1,10 @@
 BINGO HORSE RACE
-Offline Windows preview | December 19, 2026
+Offline Windows preview | December 20, 2026
 
 Extract the whole ZIP to a local folder. Open player and double-click
 Race.exe. Leave the adjacent files and folders in place. No editor,
-network connection or setup is needed. The 16-second camera.mp4 preview
-shows a comeback and a finish, with an edit eleven seconds in.
+network connection or setup is needed. The 59-second camera.mp4 preview
+shows two consecutive races, including both victory shots.
 
 WATCH A RACE
 Horses 1-15 are the numbered columns. B, I, N, G and O are the rows.
@@ -14,7 +14,9 @@ The camera follows the leaders. Offscreen horses keep racing.
 Watch #1 in the opening race. B1, I16, N31, G46 and O61 fill its five
 slots. IN FRONT shows the physical leader. CONFIRMED turns green when
 the fifth distinct ball locks the result, 21 seconds into this demo.
-The stripe appears on a straight. Five seconds after the winning nose
+On the first straight the stripe appears immediately. In race two, #8
+is confirmed on a bend and the stripe appears as the leaders enter
+the next straight. Five seconds after the winning nose
 crosses, the next race begins. The demo cycles through all 15 winners
 in about eight minutes.
 
@@ -31,7 +33,7 @@ Use a 16:9 display. Windows may constrain window size on smaller screens.
 WHAT TO REVIEW
 Can you follow #1 as it catches up and distinguish it from #2 and #4?
 Is the time from confirmation to crossing comfortable?
-Can you tell which horse touches the stripe first?
+Are the low rail view, chase shot and winner orbit easy to follow?
 
 This is a motion and camera prototype. The horses, riders, leg movement,
 lighting and track are placeholders. Wide shots shrink the horses and legs
